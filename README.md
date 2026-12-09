@@ -105,6 +105,7 @@ AOI-PCBA/
 ├── .env.example                               # 환경 변수 템플릿 (GEMINI_API_KEY)
 ├── .gitignore                                 # Git 제외 항목 정의
 ├── README.md                                  # 통합 개발 및 배포 정보 문서
+├── render.yaml                                # Render Web Service Blueprint 배포 설정
 ├── metadata.json                              # 앱 메타데이터 및 권한 설정
 ├── package.json                               # 의존성 및 실행 스크립트
 ├── server.ts                                  # Express 백엔드 API & Vite 미들웨어
@@ -112,14 +113,20 @@ AOI-PCBA/
 ├── vite.config.ts                             # Vite 번들러 및 Tailwind 플러그인 설정
 └── src/
     ├── main.tsx                               # React 진입점
-    ├── App.tsx                                # 메인 애플리케이션 라우터 및 글로벌 상태
+    ├── App.tsx                                # 메인 애플리케이션 엔트리
     ├── index.css                              # Tailwind CSS v4 엔트리
+    ├── routes/
+    │   ├── AppRouter.tsx                      # React Router 라우팅 (/inspection, /recipe, /analytics/*)
+    │   ├── ErrorBoundary.tsx                  # 에러 바운더리
+    │   └── layouts/                           # MainLayout, AnalyticsLayout
+    ├── pages/                                 # Inspection, Recipe, SPC, Fleet, Anomaly, AutoTune, PdM, Ensemble 페이지
+    ├── stores/                                # Zustand 상태 저장소 (Inspection, Modal, UI)
+    ├── hooks/
+    │   └── useSyncUrlState.ts                 # URL 상태 동기화 훅
     ├── types/
     │   └── aoi.ts                             # SMT/AOI/IPC/PdM 통합 타입 인터페이스
     ├── mock/
-    │   ├── pcbData.ts                         # PCB 기판, 부품, 결함, 레시피 모의 데이터
-    │   ├── cadData.ts                         # CAD/Gerber/BOM 및 피듀셜 데이터
-    │   ├── fleetData.ts                       # SMT 멀티라인 플릿 관제 데이터
+    │   ├── pcbData.ts                         # PCB 기판, 부품, 결함, 레시피 데이터
     │   ├── autotunePdmData.ts                 # ROC-AUC 튜닝 및 설비 PdM 텔레메트리
     │   └── certificateAndEnsembleData.ts      # CoA 성적서 및 8-CH 앙상블 데이터
     └── components/
@@ -175,6 +182,19 @@ npm run dev
 npm run build
 npm start
 ```
+
+### 5. 주요 백엔드 API 엔드포인트 (`server.ts`)
+
+| 메서드 & 경로 | 설명 |
+| :--- | :--- |
+| `GET /api/health` | 서버 헬스체크 (Render 헬스체크 경로) |
+| `POST /api/gemini/analyze-defect` | Gemini AI 기반 PCBA 결함 원인 분석 및 IPC-A-610 판정 |
+| `POST /api/gemini/rca-report` | AI 8D 근본원인 분석 보고서 생성 |
+| `POST /api/gemini/chat` | Gemini Copilot 품질/공정 Q&A |
+| `POST /api/defect-db/record` | 오탐/결함 피드백 사례 DB 등록 |
+| `GET /api/defect-db/list` | 축적된 결함 학습 DB 목록 조회 |
+| `POST /api/defect-db/train-feedback` | 피드백 데이터 기반 Active Learning 반영 |
+| `GET /api/defect-db/export` | 결함 학습 DB 내보내기 |
 
 ---
 

@@ -70,7 +70,7 @@ export const PredictiveMaintenanceDashboard: React.FC<PredictiveMaintenanceDashb
     setAlerts((prev) =>
       prev.map((a) => (a.id === alertId ? { ...a, autoWorkOrderCreated: true } : a))
     );
-    setActionToast(`설비 보전 작업지시서(Work Order)가 MES 정비팀으로 즉각 전송되었습니다.`);
+    setActionToast(`설비 보전 작업지시서(Work Order)를 만들었습니다(데모: MES 전송은 연동되지 않음).`);
     setTimeout(() => setActionToast(null), 4000);
   };
 

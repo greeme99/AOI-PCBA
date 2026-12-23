@@ -29,7 +29,7 @@ export const LaserProfileGauge: React.FC<LaserProfileGaugeProps> = ({
         }`}
       >
         <Compass className="w-6 h-6 mb-2 opacity-50 text-blue-500" />
-        <span>Select a defect or component to view 3D Laser Solder Fillet Cross-Section</span>
+        <span>결함이나 부품을 고르면 3D 레이저 솔더 필렛 단면을 볼 수 있습니다</span>
       </div>
     );
   }

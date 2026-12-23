@@ -50,7 +50,7 @@ export const ReworkRepairStationModal: React.FC<ReworkRepairStationModalProps> =
   const [solderAlloy, setSolderAlloy] = useState<string>('SAC305 (Sn96.5/Ag3.0/Cu0.5 Lead-Free)');
   const [fluxType, setFluxType] = useState<string>('ROL0 No-Clean Synthetic Flux');
   const [operatorId, setOperatorId] = useState<string>('TECH-REWORK-402');
-  const [operatorNotes, setOperatorNotes] = useState<string>('Cleaned solder bridge using 1.5mm desoldering braid and reflowed joints with SAC305 wire.');
+  const [operatorNotes, setOperatorNotes] = useState<string>('1.5mm 흡착 브레이드로 솔더 브리지를 제거하고 SAC305 와이어로 접합부를 재솔더링함.');
   const [isHeating, setIsHeating] = useState<boolean>(false);
   const [timerSeconds, setTimerSeconds] = useState<number>(0);
   const [isTimerRunning, setIsTimerRunning] = useState<boolean>(false);
@@ -113,7 +113,7 @@ export const ReworkRepairStationModal: React.FC<ReworkRepairStationModalProps> =
     const record: ReworkActionRecord = {
       id: `RWK-${Date.now()}`,
       defectId: defect.id,
-      componentRefDes: defect.componentRefDes,
+      componentRefDes: defect.refDes,
       operatorId,
       timestamp: new Date().toISOString(),
       standard: 'IPC-7711',
@@ -121,8 +121,8 @@ export const ReworkRepairStationModal: React.FC<ReworkRepairStationModalProps> =
       temperatureC: targetTemp,
       solderAlloy,
       fluxType,
-      reworkDurationSec: timerSeconds || 45,
-      postInspectionStatus: 'PASS',
+      reworkDurationSec: timerSeconds,
+      postInspectionStatus: 'PASS', // 재검사 PASS 후에만 완료 가능
       operatorNotes,
     };
 
@@ -155,7 +155,7 @@ export const ReworkRepairStationModal: React.FC<ReworkRepairStationModalProps> =
                   <span>IPC-7711 / 7721 Precision Soldering & Rework Station</span>
                 </h2>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30 uppercase font-mono">
-                  Target: {defect.componentRefDes} ({defect.type})
+                  Target: {defect.refDes} ({defect.type})
                 </span>
               </div>
               <p className={`text-xs font-mono mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
@@ -268,7 +268,7 @@ export const ReworkRepairStationModal: React.FC<ReworkRepairStationModalProps> =
                     {/* Polarity Dot */}
                     <div className="absolute top-1.5 left-2 w-2 h-2 rounded-full bg-white/80" />
                     <span className="text-white font-mono font-bold text-xs">
-                      {defect.componentRefDes}
+                      {defect.refDes}
                     </span>
                     <span className="text-[10px] font-mono text-slate-400">
                       {component?.nominalValue || '10uF 25V'}
@@ -438,7 +438,7 @@ export const ReworkRepairStationModal: React.FC<ReworkRepairStationModalProps> =
                     <span>Flux Application & Surface Preparation</span>
                   </div>
                   <p className="text-xs text-slate-400 leading-relaxed">
-                    Apply ROL0 / REL0 synthetic no-clean liquid flux or tacky paste flux across the damaged component leads to prevent oxidation during thermal desoldering.
+                    가열 제거 중 산화를 막도록 손상된 리드에 ROL0/REL0 No-Clean 액상 플럭스나 페이스트 플럭스를 바르세요.
                   </p>
 
                   <div className="space-y-2 pt-2 text-xs">
@@ -465,7 +465,7 @@ export const ReworkRepairStationModal: React.FC<ReworkRepairStationModalProps> =
                     <span>Desoldering & Solder Removal</span>
                   </div>
                   <p className="text-xs text-slate-400 leading-relaxed">
-                    Select tool to remove excessive solder bridges or lift misaligned components without applying mechanical force exceeding 0.5N.
+                    0.5N을 넘는 힘을 주지 않고 과다 솔더 브리지를 제거하거나 틀어진 부품을 들어낼 도구를 고르세요.
                   </p>
 
                   <div className="space-y-2 pt-2 text-xs">
@@ -550,7 +550,7 @@ export const ReworkRepairStationModal: React.FC<ReworkRepairStationModalProps> =
                     <span>Automated Optical Re-Inspection & Traceability</span>
                   </div>
                   <p className="text-xs text-slate-400 leading-relaxed">
-                    Trigger 3D AOI optical laser re-scan to certify that solder joint geometry and component orientation meet Class 3 requirements.
+                    3D AOI 레이저 재검사로 솔더 접합 형상과 부품 방향이 Class 3 요건을 만족하는지 확인하세요.
                   </p>
 
                   <div className="p-3 rounded-xl border bg-slate-950/60 border-slate-800 space-y-2">
@@ -642,7 +642,9 @@ export const ReworkRepairStationModal: React.FC<ReworkRepairStationModalProps> =
               ) : (
                 <button
                   onClick={handleFinalizeRework}
-                  className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold flex items-center space-x-1.5 shadow-lg transition-colors"
+                  disabled={reinspectionResult !== 'PASSED'}
+                  title={reinspectionResult !== 'PASSED' ? '3D AOI 재검사에서 PASS가 나와야 출하할 수 있어요' : undefined}
+                  className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold flex items-center space-x-1.5 shadow-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>Complete Rework & Release PCBA</span>

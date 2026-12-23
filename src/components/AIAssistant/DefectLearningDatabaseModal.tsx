@@ -84,13 +84,13 @@ export const DefectLearningDatabaseModal: React.FC<DefectLearningDatabaseModalPr
   const handleTriggerReTraining = async () => {
     setIsRetraining(true);
     setReTrainProgress(0);
-    setTrainingMessage('Extracting sub-pixel optical features & 3D point cloud vectors...');
+    setTrainingMessage('서브픽셀 광학 특징과 3D 포인트 클라우드 벡터 추출 중(데모)...');
 
     const stages = [
-      { p: 25, msg: 'Normalizing multi-angle RGB hue distribution & glare indices...' },
-      { p: 55, msg: 'Running Gradient Boosted Active Learning loss minimization...' },
-      { p: 80, msg: 'Tuning QFP/0402/BGA inspection algorithm decision boundaries...' },
-      { p: 100, msg: 'Model Vision Core weights updated. Re-evaluating validation set...' },
+      { p: 25, msg: '다각도 RGB 색상 분포와 반사 지수 정규화 중(데모)...' },
+      { p: 55, msg: 'Gradient Boosted Active Learning 손실 최소화 실행 중(데모)...' },
+      { p: 80, msg: 'QFP/0402/BGA 검사 알고리즘 판정 경계 조정 중(데모)...' },
+      { p: 100, msg: 'Vision Core 가중치 갱신(데모). 검증 세트 재평가 중...' },
     ];
 
     for (let i = 0; i < stages.length; i++) {
@@ -399,7 +399,15 @@ export const DefectLearningDatabaseModal: React.FC<DefectLearningDatabaseModalPr
                                 : 'bg-blue-500/15 text-blue-400 border-blue-500/30'
                             }`}
                           >
-                            {isNG ? 'Confirmed NG' : isFalseCall ? 'False Call (양품)' : 'Reworked'}
+                            {isNG
+                              ? 'Confirmed NG'
+                              : isFalseCall
+                              ? 'False Call (양품)'
+                              : rec.disposition === 'REWORK_COMPLETED'
+                              ? 'Rework Done (수리 완료)'
+                              : rec.disposition === 'SCRAPPED'
+                              ? 'Scrapped (폐기)'
+                              : 'Rework Assigned (리워크 대기)'}
                           </span>
                         </div>
 

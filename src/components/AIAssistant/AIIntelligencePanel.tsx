@@ -35,6 +35,8 @@ export const AIIntelligencePanel: React.FC<AIIntelligencePanelProps> = ({
   const [activeTab, setActiveTab] = useState<'diagnosis' | 'chat'>('diagnosis');
   const [loadingDiagnosis, setLoadingDiagnosis] = useState(false);
   const [diagnosis, setDiagnosis] = useState<AIDefectDiagnosis | null>(null);
+  // AI 호출 실패 시 이유. 값이 있으면 아래 진단은 예시라는 안내를 보여 준다.
+  const [aiError, setAiError] = useState<string | null>(null);
   const isDark = themeMode === 'dark';
 
   // Chat state
@@ -51,6 +53,7 @@ export const AIIntelligencePanel: React.FC<AIIntelligencePanelProps> = ({
   const handleRunDiagnosis = async () => {
     if (!selectedDefect) return;
     setLoadingDiagnosis(true);
+    setAiError(null);
 
     try {
       const response = await fetch('/api/gemini/analyze-defect', {
@@ -76,7 +79,8 @@ export const AIIntelligencePanel: React.FC<AIIntelligencePanelProps> = ({
       }
     } catch (err: any) {
       console.error(err);
-      // Fallback domain-accurate diagnosis
+      setAiError(err?.message || 'AI 서버 응답 없음');
+      // 예시 진단(AI 결과 아님): 결함의 IPC 조항과 권장 조치를 그대로 쓴다
       setDiagnosis({
         ipcVerdict: 'Defect (Reject)',
         ipcClause: selectedDefect.ipcClause || 'IPC-A-610H Clause 7.3 SMT Criteria',
@@ -87,24 +91,22 @@ export const AIIntelligencePanel: React.FC<AIIntelligencePanelProps> = ({
               : selectedDefect.type === 'TOMBSTONE'
               ? 'Reflow Soldering'
               : 'Pick & Place Mounter',
-          technicalReason:
-            selectedDefect.type === 'SOLDER_BRIDGE'
-              ? 'Stencil aperture gasketing failure leading to excess solder paste bleed-out between adjacent pads.'
-              : 'Unequal thermal mass between pads causing differential surface tension pull during solder liquidus phase.',
+          technicalReason: selectedDefect.description,
           contributingFactors: [
-            'Squeegee blade wear (>25,000 cycles)',
-            'Stencil underside wipe cycle interval too long',
-            'Preheat ramp rate exceeded 2.0°C/sec in zone 2-3',
+            '스퀴지 블레이드 마모(25,000회 초과)',
+            '스텐실 하부 와이핑 주기가 너무 김',
+            '2~3존 예열 승온 속도가 2.0°C/s 초과',
           ],
         },
         actionableCorrectiveActions: [
-          'Perform automated solvent-vacuum stencil wipe every 3 prints.',
-          'Verify squeegee attack angle (60°) and pressure (0.18-0.22 kg/cm).',
-          'Optimize reflow profile soak zone duration to 75-90s at 150-180°C.',
+          ...(selectedDefect.suggestedAction ? [selectedDefect.suggestedAction] : []),
+          '인쇄 3회마다 솔벤트·진공 자동 스텐실 와이핑을 실시하세요.',
+          '스퀴지 각도(60°)와 압력(0.18~0.22 kg/cm)을 확인하세요.',
+          '리플로우 소크 구간을 150~180°C에서 75~90초로 맞추세요.',
         ],
-        opticalDetectionTuning: 'Increase low-angle blue lighting intensity to 85% to enhance solder bridge contrast ratio.',
-        riskAssessment: 'High risk of electrical short-circuit during functional in-circuit testing (ICT).',
-        reworkInstruction: 'Apply No-Clean gel flux, use micro-soldering iron at 350°C with copper desoldering braid per IPC-7711 3.3.1.',
+        opticalDetectionTuning: '솔더 브리지 대비를 높이려면 저각 청색 조명 강도를 85%로 올리세요.',
+        riskAssessment: 'ICT(In-Circuit Test)에서 전기적 단락이 날 위험이 높습니다.',
+        reworkInstruction: 'IPC-7711 3.3.1에 따라 No-Clean 젤 플럭스를 바르고 350°C 미세 인두와 구리 흡착 브레이드로 수정하세요.',
       });
     } finally {
       setLoadingDiagnosis(false);
@@ -146,7 +148,7 @@ export const AIIntelligencePanel: React.FC<AIIntelligencePanelProps> = ({
         ...newMessages,
         {
           role: 'assistant',
-          content: `SMT Engineering Advice: For ${board.model}, recommend inspecting the stencil aperture aspect ratio (Area Ratio >= 0.66) and mounter nozzle vacuum sensor before the next batch run.`,
+          content: `(AI 연결 실패: ${err?.message || '서버 응답 없음'} · 아래는 예시 답변입니다) ${board.model}의 다음 배치 전에 스텐실 개구부 Area Ratio(>= 0.66)와 마운터 노즐 진공 센서를 점검하세요.`,
         },
       ]);
     } finally {
@@ -267,6 +269,11 @@ export const AIIntelligencePanel: React.FC<AIIntelligencePanelProps> = ({
 
               {diagnosis ? (
                 <div className="space-y-3 text-xs">
+                  {aiError && (
+                    <div id="ai-fallback-notice" className="p-2.5 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-600 text-[11px] font-semibold">
+                      AI 연결 실패: {aiError}. 아래는 결함 설명·권장 조치를 바탕으로 한 예시 진단이며 AI 분석 결과가 아닙니다.
+                    </div>
+                  )}
                   {/* IPC Verdict Card */}
                   <div
                     className={`border p-3 rounded-lg ${
@@ -407,7 +414,7 @@ export const AIIntelligencePanel: React.FC<AIIntelligencePanelProps> = ({
               <AlertCircle className="w-8 h-8 text-slate-400" />
               <div className={`text-sm font-medium ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>No Defect Selected</div>
               <div className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-                Please select a defect card from the review list or click on an orange/red bounding box on the PCB canvas.
+                판정 목록에서 결함 카드를 고르거나, PCB 화면의 주황·빨강 박스를 누르세요.
               </div>
             </div>
           )}
@@ -453,7 +460,7 @@ export const AIIntelligencePanel: React.FC<AIIntelligencePanelProps> = ({
                   isDark ? 'bg-slate-900 border-slate-700 text-slate-400' : 'bg-slate-100 border-slate-200 text-slate-600'
                 }`}>
                   <RefreshCw className="w-3.5 h-3.5 animate-spin text-blue-500" />
-                  <span>Thinking & searching SMT domain rules...</span>
+                  <span>SMT 도메인 규칙을 찾아 분석 중...</span>
                 </div>
               </div>
             )}
@@ -472,7 +479,7 @@ export const AIIntelligencePanel: React.FC<AIIntelligencePanelProps> = ({
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
-                placeholder="Ask about stencil printing, tombstoning, reflow profile, or IPC..."
+                placeholder="스텐실 인쇄, 툼스톤, 리플로우 프로파일, IPC 기준 등을 물어보세요..."
                 className={`flex-1 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 transition-colors ${
                   isDark
                     ? 'bg-slate-800 border border-slate-700 text-slate-100 placeholder-slate-500'

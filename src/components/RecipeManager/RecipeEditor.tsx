@@ -153,7 +153,7 @@ export const RecipeEditor: React.FC<RecipeEditorProps> = ({
                 }`}
               />
               <p className={`text-[10px] mt-1 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-                Direct specular reflection for IC leads & solder mirror finish
+                IC 리드와 솔더 경면의 정반사 검출
               </p>
             </div>
 
@@ -174,7 +174,7 @@ export const RecipeEditor: React.FC<RecipeEditorProps> = ({
                 }`}
               />
               <p className={`text-[10px] mt-1 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-                Component body edges, IC laser markings & polarity dot
+                부품 몸체 외곽, IC 레이저 마킹, 극성 점 검출
               </p>
             </div>
 
@@ -195,7 +195,7 @@ export const RecipeEditor: React.FC<RecipeEditorProps> = ({
                 }`}
               />
               <p className={`text-[10px] mt-1 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-                Solder fillet wetting slope angle and meniscus curvature
+                솔더 필렛 젖음 경사각과 메니스커스 곡률 검출
               </p>
             </div>
 
@@ -216,7 +216,7 @@ export const RecipeEditor: React.FC<RecipeEditorProps> = ({
                 }`}
               />
               <p className={`text-[10px] mt-1 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-                Flat PCB pads, copper traces & inter-pin solder bridge detection
+                평탄한 PCB 패드, 동박 패턴, 핀 간 솔더 브리지 검출
               </p>
             </div>
           </div>

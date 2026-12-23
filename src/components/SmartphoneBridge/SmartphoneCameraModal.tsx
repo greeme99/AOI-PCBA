@@ -65,7 +65,7 @@ export const SmartphoneCameraModal: React.FC<SmartphoneCameraModalProps> = ({
     setCameraError(null);
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error('Camera API is not supported in this browser environment.');
+        throw new Error('이 브라우저에서는 카메라 API를 지원하지 않습니다.');
       }
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
@@ -84,7 +84,7 @@ export const SmartphoneCameraModal: React.FC<SmartphoneCameraModalProps> = ({
       }
     } catch (err: any) {
       console.warn('Camera stream error, falling back to simulated high-res feed:', err);
-      setCameraError(err.message || 'Camera access not available or permission denied.');
+      setCameraError(err.message || '카메라에 접근할 수 없거나 권한이 거부됐습니다.');
       setHasCameraPermission(false);
       setIsStreaming(false);
     }
@@ -177,13 +177,13 @@ export const SmartphoneCameraModal: React.FC<SmartphoneCameraModalProps> = ({
             type: 'TOMBSTONE',
             severity: 'CRITICAL',
             title: 'C14 SMT Tombstone (Component Lifting)',
-            description: 'Terminal 2 completely detached with wetting angle 104° exceeding IPC-A-610G Class 3 limit.',
+            description: '단자 2가 완전히 떨어졌고 젖음각 104°로 IPC-A-610G Class 3 한도를 넘습니다.',
             reviewStatus: 'PENDING',
             ipcClause: 'IPC-A-610G 8.3.2.9',
             standardLimit: 'Max coplanarity offset 50um (Measured: 95um)',
             measuredSolderHeight: 45,
             measuredOffset: { x: 0.42, y: -0.15, theta: 18.5 },
-            suggestedAction: 'Adjust Mounter Pick & Place vacuum profile and inspect solder paste deposition volume.',
+            suggestedAction: '마운터 Pick & Place 진공 프로파일을 조정하고 솔더 페이스트 도포량을 점검하세요.',
             timestamp: new Date().toISOString(),
           },
           {
@@ -193,13 +193,13 @@ export const SmartphoneCameraModal: React.FC<SmartphoneCameraModalProps> = ({
             type: 'SOLDER_BRIDGE',
             severity: 'MAJOR',
             title: 'R21 Pad 1-2 Solder Bridging',
-            description: 'Excessive solder accumulation creating short circuit between adjacent component pins.',
+            description: '솔더가 과다하게 쌓여 인접 부품 핀 사이가 단락됐습니다.',
             reviewStatus: 'PENDING',
             ipcClause: 'IPC-A-610G 8.3.1',
-            standardLimit: 'Zero bridge allowance between distinct conductive pads',
+            standardLimit: '서로 다른 도체 패드 간 브리지 불허',
             measuredSolderHeight: 190,
             measuredOffset: { x: 0.05, y: 0.02, theta: 0.8 },
-            suggestedAction: 'Reduce screen printer squeegee pressure and check stencil aperture cleaning cycle.',
+            suggestedAction: '인쇄기 스퀴지 압력을 낮추고 스텐실 개구부 세척 주기를 확인하세요.',
             timestamp: new Date().toISOString(),
           },
         ]);
@@ -305,7 +305,7 @@ export const SmartphoneCameraModal: React.FC<SmartphoneCameraModalProps> = ({
                 Smartphone Macro Camera & Video AOI Bridge
               </h2>
               <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                Direct Device Camera / Wireless Smartphone QR Pairing for PCBA Prototyping & Inspection
+                기기 카메라 또는 스마트폰 QR 연결로 시제품 PCBA를 검사합니다
               </p>
             </div>
           </div>
@@ -389,8 +389,8 @@ export const SmartphoneCameraModal: React.FC<SmartphoneCameraModalProps> = ({
                       </h4>
                       <p className="text-xs text-slate-400 max-w-sm mb-4">
                         {cameraError
-                          ? `External Camera Info: ${cameraError} (Running High-Res Optical Emulation)`
-                          : 'Position the smartphone camera or PCBA under the lens to inspect'}
+                          ? `카메라 연결 안 됨: ${cameraError} (고해상도 광학 에뮬레이션으로 실행 중)`
+                          : '스마트폰 카메라나 PCBA를 렌즈 아래에 두고 검사하세요'}
                       </p>
                       <button
                         onClick={startCamera}
@@ -555,7 +555,7 @@ export const SmartphoneCameraModal: React.FC<SmartphoneCameraModalProps> = ({
                       <div className={`p-3 text-center text-xs rounded border ${
                         isDark ? 'bg-slate-950 border-slate-800 text-slate-400' : 'bg-white border-slate-200 text-slate-500'
                       }`}>
-                        Snap a photo or focus on a board to detect defects.
+                        사진을 찍거나 보드에 초점을 맞추면 결함을 찾습니다.
                       </div>
                     )}
                   </div>
@@ -619,7 +619,7 @@ export const SmartphoneCameraModal: React.FC<SmartphoneCameraModalProps> = ({
                   <span>SESSION: {pairingSessionId}</span>
                 </div>
                 <div className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  Open smartphone camera app and point at this QR code
+                  스마트폰 카메라 앱으로 이 QR 코드를 비추세요
                 </div>
               </div>
 
@@ -630,7 +630,7 @@ export const SmartphoneCameraModal: React.FC<SmartphoneCameraModalProps> = ({
                     Wireless Smartphone Connection
                   </h3>
                   <p className={`leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                    Turn your iOS / Android smartphone into a wireless 4K macro AOI optical inspection lens with instant WebRTC streaming.
+                    iOS·Android 스마트폰을 WebRTC 스트리밍으로 무선 4K 매크로 AOI 검사 렌즈처럼 씁니다(데모).
                   </p>
                 </div>
 

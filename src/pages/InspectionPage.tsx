@@ -124,6 +124,33 @@ export default function InspectionPage() {
             themeMode={themeMode}
           />
 
+          {/* 조명·레이어 툴바: 캔버스 영역 안에만 둔다(판정 패널 버튼을 가리던 문제) */}
+          <div className="absolute inset-0 pointer-events-none z-30">
+            <PCBToolbar
+              lightingMode={lightingMode}
+              onLightingChange={setLightingMode}
+              cameraAngle={cameraAngle}
+              onCameraAngleChange={setCameraAngle}
+              showSilkscreen={showSilkscreen}
+              onToggleSilkscreen={() => setShowSilkscreen(!showSilkscreen)}
+              showTraces={showTraces}
+              onToggleTraces={() => setShowTraces(!showTraces)}
+              showPads={showPads}
+              onTogglePads={() => setShowPads(!showPads)}
+              showDefectOverlay={showDefectOverlay}
+              onToggleDefectOverlay={() => setShowDefectOverlay(!showDefectOverlay)}
+              show3DHeightMap={show3DHeightMap}
+              onToggle3DHeightMap={() => setShow3DHeightMap(!show3DHeightMap)}
+              isPanelMode={isPanelMode}
+              onTogglePanelMode={() => setIsPanelMode(!isPanelMode)}
+              onOpenSmartphoneModal={() => openModal('smartphone-camera')}
+              zoomLevel={zoomLevel}
+              onZoomIn={() => setZoomLevel(Math.min(Number((zoomLevel * 1.2).toFixed(2)), 6.0))}
+              onZoomOut={() => setZoomLevel(Math.max(Number((zoomLevel * 0.8).toFixed(2)), 0.5))}
+              onResetView={() => setZoomLevel(1.0)}
+              themeMode={themeMode}
+            />
+          </div>
         </div>
 
         {/* Right Review Panel */}
@@ -149,33 +176,6 @@ export default function InspectionPage() {
           />
         </div>
 
-        {/* Floating Sub-toolbar for Lighting & Layer Overlays (Full Screen Bounds) */}
-        <div className={`absolute inset-0 pointer-events-none z-30 ${mobileInspectionTab === 'review' ? 'hidden md:block' : 'block'}`}>
-          <PCBToolbar
-            lightingMode={lightingMode}
-            onLightingChange={setLightingMode}
-            cameraAngle={cameraAngle}
-            onCameraAngleChange={setCameraAngle}
-            showSilkscreen={showSilkscreen}
-            onToggleSilkscreen={() => setShowSilkscreen(!showSilkscreen)}
-            showTraces={showTraces}
-            onToggleTraces={() => setShowTraces(!showTraces)}
-            showPads={showPads}
-            onTogglePads={() => setShowPads(!showPads)}
-            showDefectOverlay={showDefectOverlay}
-            onToggleDefectOverlay={() => setShowDefectOverlay(!showDefectOverlay)}
-            show3DHeightMap={show3DHeightMap}
-            onToggle3DHeightMap={() => setShow3DHeightMap(!show3DHeightMap)}
-            isPanelMode={isPanelMode}
-            onTogglePanelMode={() => setIsPanelMode(!isPanelMode)}
-            onOpenSmartphoneModal={() => openModal('smartphone-camera')}
-            zoomLevel={zoomLevel}
-            onZoomIn={() => setZoomLevel(Math.min(Number((zoomLevel * 1.2).toFixed(2)), 6.0))}
-            onZoomOut={() => setZoomLevel(Math.max(Number((zoomLevel * 0.8).toFixed(2)), 0.5))}
-            onResetView={() => setZoomLevel(1.0)}
-            themeMode={themeMode}
-          />
-        </div>
       </div>
 
       {/* AI Intelligence Drawer (Right overlay) */}

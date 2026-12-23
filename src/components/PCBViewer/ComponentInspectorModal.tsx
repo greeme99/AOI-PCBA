@@ -222,7 +222,7 @@ export const ComponentInspectorModal: React.FC<ComponentInspectorModalProps> = (
                   <div>
                     <div className="font-bold text-xs">IPC-A-610 Compliant Pass</div>
                     <div className={`text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                      Component joints, solder meniscus, and polarity alignment strictly meet Class 3 criteria.
+                      부품 접합부, 솔더 메니스커스, 극성 정렬이 Class 3 기준을 충족합니다.
                     </div>
                   </div>
                 </div>

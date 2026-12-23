@@ -96,7 +96,28 @@ export const CentralFleetDashboard: React.FC<CentralFleetDashboardProps> = ({
       interlockStatus: 'WARNING_PPM',
       currentRecipeVersion: 'v2.4.9',
     },
+    'LINE-04': {
+      lineId: 'LINE-04',
+      availabilityPct: 97.8,
+      performancePct: 95.6,
+      qualityPct: 99.8,
+      oeeTotalPct: 93.3,
+      operatingMinutes: 470,
+      plannedDowntimeMin: 10,
+      unplannedDowntimeMin: 0,
+      targetCount: 560,
+      actualCount: 548,
+      defectCount: 1,
+      interlockStatus: 'NORMAL',
+      currentRecipeVersion: 'v1.2.0',
+    },
   });
+
+  // 상단 요약은 실제 라인 목록에서 계산한다(이전에는 '3 / 3', '86.0%'로 고정되어 4번째 라인이 빠졌다).
+  const runningLines = lines.filter((l) => l.status === 'RUNNING').length;
+  const fleetAvgOee = lines.length
+    ? lines.reduce((sum, l) => sum + (oeeData[l.id]?.oeeTotalPct ?? 0), 0) / lines.length
+    : 0;
 
   // Shift Handover Log State
   const [shiftRecords, setShiftRecords] = useState<ShiftHandoverRecord[]>([
@@ -113,10 +134,10 @@ export const CentralFleetDashboard: React.FC<CentralFleetDashboardProps> = ({
       shiftDefectCount: 14,
       pendingReworkUnits: 3,
       activeEquipmentAlerts: [
-        'Line 3 Screen Printer Squeegee blade #2 wear alert (replace within 48h)',
-        'Line 1 Feeder slot #14 0402 reel splice completed at 16:40',
+        'Line 3 인쇄기 2번 스퀴지 블레이드 마모 경보(48시간 내 교체)',
+        'Line 1 14번 피더 슬롯 0402 릴 스플라이스 16:40 완료',
       ],
-      maintenanceRemarks: 'Line 2 passed AEC-Q100 audit with zero escape defects. Line 3 recipe requires v2.5.4 update.',
+      maintenanceRemarks: 'Line 2는 유출 불량 0건으로 AEC-Q100 심사를 통과했습니다. Line 3 레시피는 v2.5.4로 갱신이 필요합니다.',
       signedOff: true,
     },
   ]);
@@ -219,14 +240,14 @@ export const CentralFleetDashboard: React.FC<CentralFleetDashboardProps> = ({
             isDark ? 'bg-slate-800/80 border-slate-700' : 'bg-slate-100 border-slate-300'
           }`}>
             <Activity className="w-4 h-4 text-emerald-400" />
-            <span>가동 중 라인: <strong className="text-emerald-400">3 / 3 Lines</strong></span>
+            <span>가동 중 라인: <strong className="text-emerald-400">{runningLines} / {lines.length} Lines</strong></span>
           </div>
 
           <div className={`px-3 py-1.5 rounded-lg border flex items-center space-x-2 ${
             isDark ? 'bg-slate-800/80 border-slate-700' : 'bg-slate-100 border-slate-300'
           }`}>
             <Zap className="w-4 h-4 text-amber-400" />
-            <span>플릿 평균 OEE: <strong className="text-cyan-400">86.0%</strong></span>
+            <span>플릿 평균 OEE: <strong className="text-cyan-400">{fleetAvgOee.toFixed(1)}%</strong></span>
           </div>
         </div>
       </div>
@@ -292,7 +313,8 @@ export const CentralFleetDashboard: React.FC<CentralFleetDashboardProps> = ({
           <div className="space-y-6">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               {lines.map((line) => {
-                const lineOEE = oeeData[line.id] || oeeData['LINE-01'];
+                const lineOEE = oeeData[line.id];
+                if (!lineOEE) return null;
                 const isSelected = selectedFleetLine === line.id;
                 const isInterlocked = lineOEE.interlockStatus === 'EMERGENCY_STOP';
                 const isWarning = lineOEE.interlockStatus === 'WARNING_PPM';

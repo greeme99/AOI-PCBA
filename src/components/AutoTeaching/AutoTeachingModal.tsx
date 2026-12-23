@@ -209,7 +209,7 @@ export const AutoTeachingModal: React.FC<AutoTeachingModalProps> = ({
                 </span>
               </h2>
               <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                Automated Gerber parsing, 3-point fiducial registration, warpage compensation mesh, and multi-board statistical threshold learning.
+                Gerber 자동 분석, 3점 Fiducial 정합, 휨 보정 메시, 여러 보드 기반 통계적 임계값 학습을 수행합니다.
               </p>
             </div>
           </div>
@@ -440,7 +440,7 @@ export const AutoTeachingModal: React.FC<AutoTeachingModalProps> = ({
                     <span>Snake Trajectory FOV Camera Route Optimization</span>
                   </h3>
                   <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                    Traveling Salesman optimization minimizes optical head acceleration/deceleration tact time.
+                    외판원(TSP) 최적화로 광학 헤드 가감속 택트 타임을 줄입니다.
                   </p>
                 </div>
                 <div className="flex items-center space-x-2">
@@ -529,7 +529,7 @@ export const AutoTeachingModal: React.FC<AutoTeachingModalProps> = ({
                     <span>Golden Board Statistical Learning & Recipe Deployment</span>
                   </h3>
                   <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                    Learns natural solder meniscus variance from multiple reference boards to automatically prevent false calls.
+                    여러 기준 보드에서 솔더 메니스커스의 자연 편차를 학습해 가성불량을 줄입니다.
                   </p>
                 </div>
                 <span className="text-xs font-mono px-2.5 py-1 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30 font-semibold">
@@ -558,7 +558,7 @@ export const AutoTeachingModal: React.FC<AutoTeachingModalProps> = ({
                     ))}
                   </div>
                   <p className={`text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                    Calculates average color reflectance, solder fillet volume distribution, and component body placement noise.
+                    평균 색 반사율, 솔더 필렛 체적 분포, 부품 실장 위치 편차를 계산합니다.
                   </p>
                 </div>
 

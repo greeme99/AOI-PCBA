@@ -14,6 +14,7 @@ import {
 import { IPCClass } from '../types/aoi';
 import { useUIStore } from '../stores/useUIStore';
 import { useInspectionStore } from '../stores/useInspectionStore';
+import { boardOptions } from '../lib/boards';
 
 export const Header: React.FC = () => {
   const location = useLocation();
@@ -32,6 +33,8 @@ export const Header: React.FC = () => {
   
   const currentBoard = useInspectionStore((s) => s.getCurrentBoard());
   const selectModel = useInspectionStore((s) => s.selectModel);
+  const boards = useInspectionStore((s) => s.boards);
+  const currentModelKey = useInspectionStore((s) => s.currentModelKey);
 
   const ipcClass = useInspectionStore((s) => s.ipcClass);
   const setIpcClass = useInspectionStore((s) => s.setIpcClass);
@@ -162,7 +165,7 @@ export const Header: React.FC = () => {
               PCB:
             </span>
             <select
-              value={currentBoard.model}
+              value={boards[currentModelKey] ? currentModelKey : currentBoard.model}
               onChange={(e) => {
                 const newParams = new URLSearchParams(searchParams);
                 newParams.set('model', e.target.value);
@@ -174,9 +177,11 @@ export const Header: React.FC = () => {
                   : 'bg-slate-50 border border-slate-200 text-emerald-600'
               }`}
             >
-              <option value="ECU-2026-AUTO">ECU-2026-AUTO</option>
-              <option value="IOT-GATEWAY-V3">IOT-GATEWAY-V3</option>
-              <option value="POWER-SUPPLY-MOD">POWER-SUPPLY-MOD</option>
+              {boardOptions(boards).map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
             </select>
           </div>
 

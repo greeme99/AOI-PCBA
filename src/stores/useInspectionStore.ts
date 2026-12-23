@@ -15,6 +15,7 @@ import {
   SAMPLE_BOARDS,
   INITIAL_RECIPES,
 } from '../mock/pcbData';
+import { boardStatusFromDefects } from '../lib/boards';
 
 interface InspectionState {
   // --- Line & Board ---
@@ -211,16 +212,12 @@ export const useInspectionStore = create<InspectionState>()((set, get) => ({
       d.id === defectId ? { ...d, reviewStatus: status, reviewComment: comment } : d
     );
 
-    const hasCriticalPending = updatedDefects.some(
-      (d) => d.reviewStatus === 'CONFIRMED_DEFECT' || d.reviewStatus === 'PENDING'
-    );
-
     set({
       boards: {
         ...boards,
         [currentModelKey]: {
           ...board,
-          status: hasCriticalPending ? 'FAIL' : 'PASS',
+          status: boardStatusFromDefects(updatedDefects),
           defects: updatedDefects,
         },
       },

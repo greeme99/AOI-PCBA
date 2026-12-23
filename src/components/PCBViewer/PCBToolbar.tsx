@@ -223,7 +223,7 @@ export const PCBToolbar: React.FC<PCBToolbarProps> = ({
               ? 'text-slate-500 hover:text-slate-400'
               : 'text-slate-400 hover:text-slate-600'
           }`}
-          title="Toggle Silkscreen / Component Designator Layer"
+          title="실크스크린·부품 기호 레이어 켜기/끄기"
         >
           {showSilkscreen ? <CheckSquare className="w-3.5 h-3.5 text-blue-500" /> : <Square className="w-3.5 h-3.5" />}
           <span>Silkscreen</span>
@@ -291,7 +291,7 @@ export const PCBToolbar: React.FC<PCBToolbarProps> = ({
               ? 'text-slate-500 hover:text-slate-400'
               : 'text-slate-400 hover:text-slate-600'
           }`}
-          title="Toggle 3D Solder Height Topographic Shader"
+          title="3D 솔더 높이 지형 표시 켜기/끄기"
         >
           {show3DHeightMap ? <CheckSquare className="w-3.5 h-3.5 text-purple-500" /> : <Square className="w-3.5 h-3.5" />}
           <span>3D Map</span>
@@ -309,7 +309,7 @@ export const PCBToolbar: React.FC<PCBToolbarProps> = ({
                 ? 'text-slate-500 hover:text-slate-400'
                 : 'text-slate-400 hover:text-slate-600'
             }`}
-            title="Toggle Multi-Board Panel Array Inspection Mode (2x2 Matrix)"
+            title="다중 보드 패널(2x2) 검사 모드 켜기/끄기"
           >
             {isPanelMode ? <CheckSquare className="w-3.5 h-3.5 text-amber-500" /> : <Square className="w-3.5 h-3.5" />}
             <span>2x2 Panel</span>
@@ -370,7 +370,7 @@ export const PCBToolbar: React.FC<PCBToolbarProps> = ({
               ? 'bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 border-blue-500/40'
               : 'bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-300'
           }`}
-          title="Open Smartphone Macro Camera & QR Scanner Bridge"
+          title="스마트폰 매크로 카메라·QR 스캐너 열기"
         >
           <Smartphone className="w-3.5 h-3.5 text-blue-500" />
           <span>Phone / QR Cam</span>

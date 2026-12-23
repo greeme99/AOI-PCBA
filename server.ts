@@ -12,6 +12,11 @@ const PORT = Number(process.env.PORT) || 3000;
 app.use(express.json({ limit: "25mb" }));
 
 // Initialize Gemini Client
+// 모델 이름은 환경 변수로 바꿀 수 있다(기본값은 기존 값 유지)
+const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.7-flash";
+// AI 답변 언어: 설명은 한국어, 용어·KPI·표준 명칭은 영문 유지
+const KO_STYLE = "Write all explanations in Korean. Keep technical terms, KPI names, IPC clause names and part names in English.";
+
 let geminiClient: GoogleGenAI | null = null;
 function getGeminiClient(): GoogleGenAI {
   if (!geminiClient) {
@@ -57,11 +62,11 @@ Analyze the following PCBA inspection defect:
 - Target IPC Standard: ${ipcClass}
 
 [Defect Information]
-- Component RefDes: ${component?.refDes || "U4 / C12"}
-- Package Type: ${component?.packageType || "QFN-32 / 0402"}
+- Component RefDes: ${component?.refDes || defect?.refDes || "n/a"}
+- Package Type: ${component?.packageType || "n/a"}
 - Defect Category: ${defect?.type || "Solder Bridge"}
 - Severity: ${defect?.severity || "Critical"}
-- Measured Values: Offset X=${defect?.offsetX || "0.12"}mm, Y=${defect?.offsetY || "-0.05"}mm, Rotation=${defect?.rotation || "4.2"}deg, Solder Height=${defect?.solderHeight || "35"}um (Ref: 90-120um)
+- Measured Values: Offset X=${defect?.measuredOffset?.x ?? "n/a"}mm, Y=${defect?.measuredOffset?.y ?? "n/a"}mm, Rotation=${defect?.measuredOffset?.theta ?? "n/a"}deg, Solder Height=${defect?.measuredSolderHeight ?? "n/a"}um, Spec: ${defect?.standardLimit || "n/a"}
 - Optical Detection Details: ${defect?.description || "Solder bridge detected between pins 14 and 15, bridge thickness 85um."}
 
 Please provide a structured, highly actionable engineering analysis in JSON format:
@@ -86,11 +91,11 @@ Please provide a structured, highly actionable engineering analysis in JSON form
 
     const ai = getGeminiClient();
     const response = await ai.models.generateContent({
-      model: "gemini-3.7-flash",
+      model: GEMINI_MODEL,
       contents: prompt,
       config: {
         responseMimeType: "application/json",
-        systemInstruction: "You are the lead AOI & SMT Process Principal Engineer. Return strict valid JSON with deeply technical, authentic PCB manufacturing domain insight.",
+        systemInstruction: "You are the lead AOI & SMT Process Principal Engineer. Return strict valid JSON with deeply technical, authentic PCB manufacturing domain insight. " + KO_STYLE,
       },
     });
 
@@ -147,10 +152,11 @@ Please generate an exhaustive, professional 8D problem-solving report in JSON fo
 
     const ai = getGeminiClient();
     const response = await ai.models.generateContent({
-      model: "gemini-3.7-flash",
+      model: GEMINI_MODEL,
       contents: prompt,
       config: {
         responseMimeType: "application/json",
+        systemInstruction: KO_STYLE,
       },
     });
 
@@ -186,12 +192,12 @@ Context of current live station:
 - Active Defect Count: ${context?.defectCount || 3}
 - Current FPY: ${context?.fpy || "98.2%"}
 
-Answer the user's question directly with concise, practical engineering expertise, clear formatting, and standard SMT terminology.
+Answer the user's question directly with concise, practical engineering expertise, clear formatting, and standard SMT terminology. ${KO_STYLE}
 `;
 
     const ai = getGeminiClient();
     const response = await ai.models.generateContent({
-      model: "gemini-3.7-flash",
+      model: GEMINI_MODEL,
       contents: `${systemContext}\n\nConversation history:\n${chatHistory}\n\nUser: ${(messages || []).slice(-1)[0]?.content || "Help"}\nAOI Assistant:`,
     });
 
@@ -211,6 +217,14 @@ Answer the user's question directly with concise, practical engineering expertis
 // ==========================================
 // Defect Learning DB & Active Learning Store
 // ==========================================
+// 판정 값은 화면의 판정 상태와 같다. 이 밖의 값은 받지 않는다(입력 검증).
+const DISPOSITIONS = ["CONFIRMED_DEFECT", "FALSE_CALL", "REWORK_SENT", "REWORK_COMPLETED", "SCRAPPED"] as const;
+type Disposition = (typeof DISPOSITIONS)[number];
+const DEFECT_TYPES = [
+  "SOLDER_BRIDGE", "MISSING_COMPONENT", "TOMBSTONE", "POLARITY_REVERSED", "MISALIGNED", "INSUFFICIENT_SOLDER",
+  "EXCESS_SOLDER", "LIFTED_LEAD", "OCV_ERROR", "SOLDER_BALL", "FOREIGN_OBJECT",
+];
+
 interface DefectDBRecord {
   id: string;
   timestamp: string;
@@ -219,7 +233,7 @@ interface DefectDBRecord {
   packageType: string;
   defectType: string;
   severity: string;
-  disposition: "CONFIRMED_DEFECT" | "FALSE_CALL" | "REWORK_COMPLETED";
+  disposition: Disposition;
   operatorId: string;
   operatorNotes?: string;
   opticalLighting: string;
@@ -256,7 +270,7 @@ const defectLearningDB: DefectDBRecord[] = [
     severity: "CRITICAL",
     disposition: "CONFIRMED_DEFECT",
     operatorId: "OP-441",
-    operatorNotes: "Pins 22-23 bridged by excess solder past paste mask boundary.",
+    operatorNotes: "페이스트 마스크 경계를 넘은 과다 솔더로 22-23번 핀이 브리지됨.",
     opticalLighting: "HIGH_ANGLE_RED + COMPOSITE_RGB",
     measuredMetrics: {
       solderHeightUm: 195,
@@ -288,7 +302,7 @@ const defectLearningDB: DefectDBRecord[] = [
     severity: "CRITICAL",
     disposition: "CONFIRMED_DEFECT",
     operatorId: "OP-441",
-    operatorNotes: "Component completely lifted on negative terminal during reflow.",
+    operatorNotes: "리플로우 중 음극 단자 쪽이 완전히 들림.",
     opticalLighting: "3D_HEIGHT_MAP",
     measuredMetrics: {
       solderHeightUm: 380,
@@ -320,7 +334,7 @@ const defectLearningDB: DefectDBRecord[] = [
     severity: "MINOR",
     disposition: "FALSE_CALL",
     operatorId: "OP-312",
-    operatorNotes: "Classified as false alarm. Meniscus is concave and meets Class 3 130um height.",
+    operatorNotes: "가성불량으로 판정. 메니스커스가 오목하고 Class 3 기준 높이 130µm를 만족함.",
     opticalLighting: "TOP_WHITE_COAXIAL",
     measuredMetrics: {
       solderHeightUm: 128,
@@ -376,24 +390,26 @@ app.post("/api/defect-db/record", (req, res) => {
       measuredMetrics,
     } = req.body;
 
+    if (!DISPOSITIONS.includes(disposition)) {
+      return res.status(400).json({ success: false, error: `허용되지 않은 판정 값: ${String(disposition)}` });
+    }
+    if (!DEFECT_TYPES.includes(defectType)) {
+      return res.status(400).json({ success: false, error: `허용되지 않은 결함 유형: ${String(defectType)}` });
+    }
+
     const newRecord: DefectDBRecord = {
       id: `TRN-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
       timestamp: new Date().toISOString(),
       boardModel: boardModel || "ECU-2026-AUTO",
       componentRefDes: componentRefDes || "COMP",
       packageType: packageType || "SMD",
-      defectType: defectType || "SOLDER_DEFECT",
+      defectType,
       severity: severity || "MAJOR",
-      disposition: disposition || "CONFIRMED_DEFECT",
+      disposition,
       operatorId: operatorId || "OPERATOR-AUTO",
       operatorNotes: operatorNotes || "Auto-logged from AOI Review Station disposition.",
       opticalLighting: opticalLighting || "COMPOSITE_RGB",
-      measuredMetrics: measuredMetrics || {
-        solderHeightUm: 140,
-        wettingAngleDeg: 55,
-        leadCoplanarityUm: 20,
-        solderVolumePct: 110,
-      },
+      measuredMetrics: measuredMetrics || {},
       features: {
         glareIndex: Number((Math.random() * 0.4 + 0.5).toFixed(2)),
         edgeContrast: Number((Math.random() * 0.3 + 0.7).toFixed(2)),
@@ -410,7 +426,7 @@ app.post("/api/defect-db/record", (req, res) => {
 
     res.json({
       success: true,
-      message: "Defect sample successfully registered to AI Learning DB.",
+      message: "결함 샘플을 AI 학습 DB에 등록했습니다.",
       record: newRecord,
       totalCount: defectLearningDB.length,
     });

@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { SMTLineStatus, ThemeMode } from '../../types/aoi';
 import { SPC_SAMPLE_SERIES, PARETO_DEFECT_DATA } from '../../mock/pcbData';
+import { seriesCapability, SPEC_LIMITS } from '../../lib/spc';
 
 interface SPCDashboardProps {
   activeLine: SMTLineStatus;
@@ -37,21 +38,9 @@ export const SPCDashboard: React.FC<SPCDashboardProps> = ({
   const [activeParameter, setActiveParameter] = useState<'shiftX' | 'solderHeight' | 'rotationTheta'>('shiftX');
   const isDark = themeMode === 'dark';
 
-  // Compute Cp & Cpk
-  const mean =
-    SPC_SAMPLE_SERIES.reduce((acc, p) => acc + (p[activeParameter] as number), 0) / SPC_SAMPLE_SERIES.length;
-  const variance =
-    SPC_SAMPLE_SERIES.reduce((acc, p) => acc + Math.pow((p[activeParameter] as number) - mean, 2), 0) /
-    (SPC_SAMPLE_SERIES.length - 1);
-  const stdDev = Math.sqrt(variance);
-
-  const usl = activeParameter === 'shiftX' ? 0.08 : activeParameter === 'rotationTheta' ? 4.0 : 160;
-  const lsl = activeParameter === 'shiftX' ? -0.08 : activeParameter === 'rotationTheta' ? -4.0 : 60;
-
-  const cp = (usl - lsl) / (6 * stdDev);
-  const cpu = (usl - mean) / (3 * stdDev);
-  const cpl = (mean - lsl) / (3 * stdDev);
-  const cpk = Math.min(cpu, cpl);
+  // Compute Cp & Cpk (성적서와 같은 계산: src/lib/spc.ts)
+  const { cp, cpk } = seriesCapability(SPC_SAMPLE_SERIES, activeParameter);
+  const { usl, lsl } = SPEC_LIMITS[activeParameter];
 
   return (
     <div
@@ -304,7 +293,7 @@ export const SPCDashboard: React.FC<SPCDashboardProps> = ({
                 Defect Mode Pareto Distribution (80/20 Rule)
               </h3>
               <p className={`text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                Cumulative % and Occurrence Count by Defect Type
+                결함 유형별 발생 건수와 누적 %
               </p>
             </div>
           </div>

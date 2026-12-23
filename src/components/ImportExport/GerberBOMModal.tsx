@@ -88,7 +88,7 @@ export const GerberBOMModal: React.FC<GerberBOMModalProps> = ({
             type: 'TOMBSTONE',
             severity: 'CRITICAL',
             title: 'Tombstone Part Lift (>15 deg)',
-            description: 'Passive component lifted vertically on one terminal pad after reflow.',
+            description: '리플로우 후 수동 부품이 한쪽 단자 패드에서 세워졌습니다.',
             measuredSolderHeight: 32,
             standardLimit: 'Max Lift: 5 deg',
             ipcClause: 'IPC-A-610H 8.3.2.9 Tombstoning',
@@ -160,7 +160,7 @@ export const GerberBOMModal: React.FC<GerberBOMModalProps> = ({
                 CAD / Gerber Data Import & Inspection Audit Export
               </h2>
               <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                Pick & Place (Centroid) CSV / Gerber layer synchronizer
+                Pick & Place(Centroid) CSV와 Gerber 레이어를 맞춰 불러옵니다
               </p>
             </div>
           </div>
@@ -262,7 +262,7 @@ export const GerberBOMModal: React.FC<GerberBOMModalProps> = ({
                     <span>Complete AOI Board State (JSON)</span>
                   </h4>
                   <p className={`text-xs mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                    Full package including 3D height data, component coordinates, and defect logs.
+                    3D 높이 데이터, 부품 좌표, 결함 로그를 모두 담은 패키지입니다.
                   </p>
                 </div>
                 <button

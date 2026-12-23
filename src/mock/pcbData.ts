@@ -1,10 +1,11 @@
 import { PCBBoard, SMTLineStatus, InspectionRecipe, SPCDataPoint } from '../types/aoi';
+import { makeSpcSeries } from '../lib/spc';
 
 export const INITIAL_SMT_LINES: SMTLineStatus[] = [
   {
     id: 'LINE-01',
     name: 'SMT Line 1 (Automotive ECU)',
-    description: 'AEC-Q100 High-Rel automotive engine control & ADAS modules',
+    description: 'AEC-Q100 고신뢰 차량용 엔진 제어·ADAS 모듈',
     currentModel: 'ECU-2026-AUTO',
     status: 'RUNNING',
     targetPph: 480,
@@ -20,7 +21,7 @@ export const INITIAL_SMT_LINES: SMTLineStatus[] = [
   {
     id: 'LINE-02',
     name: 'SMT Line 2 (5G High Density)',
-    description: '0201/01005 Ultra-fine pitch RF transceiver & baseband modules',
+    description: '0201/01005 초미세 피치 RF 트랜시버·베이스밴드 모듈',
     currentModel: 'IOT-5G-COMM',
     status: 'RUNNING',
     targetPph: 620,
@@ -36,7 +37,7 @@ export const INITIAL_SMT_LINES: SMTLineStatus[] = [
   {
     id: 'LINE-03',
     name: 'SMT Line 3 (Power & Inverter)',
-    description: 'Heavy copper power MOSFETs, inductors & high-voltage drivers',
+    description: '후동박 전력 MOSFET, 인덕터, 고전압 드라이버',
     currentModel: 'PWR-INV-V2',
     status: 'RUNNING',
     targetPph: 350,
@@ -52,7 +53,7 @@ export const INITIAL_SMT_LINES: SMTLineStatus[] = [
   {
     id: 'LINE-04',
     name: 'SMT Line 4 (Medical Pulse Sensor)',
-    description: 'Class 3 biocompatible telemetry and pacemaker sensor boards',
+    description: 'Class 3 생체적합 원격측정·심박조율기 센서 보드',
     currentModel: 'MED-PULSE-X',
     status: 'RUNNING',
     targetPph: 280,
@@ -187,13 +188,13 @@ export const SAMPLE_BOARDS: Record<string, PCBBoard> = {
         type: 'SOLDER_BRIDGE',
         severity: 'CRITICAL',
         title: 'Solder Bridge on QFP MCU Pin 18-19',
-        description: 'Micro-bridge detected between adjacent high-density I/O pins (0.5mm pitch). Solder volume exceeds aperture limit by 64%.',
+        description: '0.5mm 피치 고밀도 I/O 인접 핀 사이에 미세 브리지가 검출됐습니다. 솔더량이 개구부 한도를 64% 초과합니다.',
         measuredOffset: { x: 0.02, y: 0.01, theta: 0.2 },
         measuredSolderHeight: 184,
         standardLimit: 'Max Bridge Thickness: 0um (No bridge permitted)',
         ipcClause: 'IPC-A-610H 7.3.5.1 Solder Bridging',
         reviewStatus: 'PENDING',
-        suggestedAction: 'Clean solder stencil aperture & reduce squeegee pressure by 0.5kg.',
+        suggestedAction: '스텐실 개구부를 세척하고 스퀴지 압력을 0.5kg 낮추세요.',
         timestamp: '17:32:10',
       },
       {
@@ -203,13 +204,13 @@ export const SAMPLE_BOARDS: Record<string, PCBBoard> = {
         type: 'TOMBSTONE',
         severity: 'CRITICAL',
         title: 'Tombstone (Manhattan Effect) on 0402 Cap',
-        description: 'Component lifted 38 degrees off pad B. Solder wetting imbalance between pads detected during reflow phase.',
+        description: '부품이 패드 B에서 38° 들렸습니다. 리플로우 중 두 패드의 솔더 젖음 불균형이 검출됐습니다.',
         measuredOffset: { x: 0.18, y: -0.22, theta: 38.4 },
         measuredSolderHeight: 28,
         standardLimit: 'Max Lift Angle: 5.0 deg',
         ipcClause: 'IPC-A-610H 8.3.2.9 Tombstoning',
         reviewStatus: 'PENDING',
-        suggestedAction: 'Verify thermal relief pad geometry and reflow pre-heat ramp rate (<= 1.8 C/s).',
+        suggestedAction: '서멀 릴리프 패드 형상과 리플로우 예열 승온 속도(1.8°C/s 이하)를 확인하세요.',
         timestamp: '17:32:12',
       },
       {
@@ -219,13 +220,13 @@ export const SAMPLE_BOARDS: Record<string, PCBBoard> = {
         type: 'POLARITY_REVERSED',
         severity: 'CRITICAL',
         title: 'Cathode Band Reversed (180 deg)',
-        description: 'TVS Protection Diode mounted backwards. Optical OCV cathode stripe detected at Pin 1 instead of Pin 2.',
+        description: 'TVS 보호 다이오드가 반대로 실장됐습니다. OCV로 캐소드 띠가 Pin 2가 아닌 Pin 1에서 검출됐습니다.',
         measuredOffset: { x: 0.01, y: 0.02, theta: 180.0 },
         measuredSolderHeight: 110,
         standardLimit: 'Polarity Orientation: 0 deg',
         ipcClause: 'IPC-A-610H 8.3.1.2 Component Polarity',
         reviewStatus: 'PENDING',
-        suggestedAction: 'Check tape & reel feeder orientation on Mounter Station #2, slot 14.',
+        suggestedAction: '마운터 2번 스테이션 14번 슬롯의 테이프·릴 피더 방향을 확인하세요.',
         timestamp: '17:32:14',
       },
       {
@@ -235,13 +236,13 @@ export const SAMPLE_BOARDS: Record<string, PCBBoard> = {
         type: 'MISALIGNED',
         severity: 'MAJOR',
         title: 'Component Skew / Off-Pad Shift',
-        description: '0603 Precision resistor shifted 0.16mm along X axis. Pad overhang reaches 42% of component width.',
+        description: '0603 정밀 저항이 X축으로 0.16mm 틀어졌습니다. 패드 이탈이 부품 폭의 42%입니다.',
         measuredOffset: { x: 0.16, y: 0.08, theta: 8.5 },
         measuredSolderHeight: 95,
         standardLimit: 'Max Shift: 0.08mm / 25% pad width',
         ipcClause: 'IPC-A-610H 8.3.2.1 Component Alignment',
         reviewStatus: 'PENDING',
-        suggestedAction: 'Calibrate pick-and-place vacuum nozzle #4 centering vision camera.',
+        suggestedAction: 'Pick & Place 4번 노즐의 센터링 비전 카메라를 교정하세요.',
         timestamp: '17:32:15',
       },
       {
@@ -251,14 +252,31 @@ export const SAMPLE_BOARDS: Record<string, PCBBoard> = {
         type: 'INSUFFICIENT_SOLDER',
         severity: 'MAJOR',
         title: 'Insufficient Solder Fillet on Thermal Pad',
-        description: 'D2PAK Power MOSFET thermal pad has 48% voiding and low solder volume height (42um vs 110um nominal).',
+        description: 'D2PAK 전력 MOSFET 방열 패드에 보이드 48%, 솔더 높이 부족(42µm, 기준 110µm)이 있습니다.',
         measuredOffset: { x: 0.00, y: 0.01, theta: 0.1 },
         measuredSolderHeight: 42,
         standardLimit: 'Min Solder Height: 75um, Max Voids: 15%',
         ipcClause: 'IPC-A-610H 7.3.3 Insufficient Solder Fillet',
         reviewStatus: 'PENDING',
-        suggestedAction: 'Adjust stencil window aperture grid pattern to enhance paste transfer ratio.',
+        suggestedAction: '페이스트 전이율을 높이도록 스텐실 개구부 격자 패턴을 조정하세요.',
         timestamp: '17:32:17',
+      },
+      {
+        // MINOR 데모 불량: Batch False Call(일괄 가성불량 처리) 흐름(T-06)을 시연하기 위한 항목
+        id: 'DEF-006',
+        componentId: 'C35_CAP',
+        refDes: 'C35',
+        type: 'SOLDER_BALL',
+        severity: 'MINOR',
+        title: 'Small Solder Ball near C35',
+        description: 'C35 패드 옆에 지름 약 0.08mm의 솔더볼 1개. 도체 간 절연 거리는 확보되어 있어 기능 영향은 낮습니다.',
+        measuredOffset: { x: 0.01, y: 0.00, theta: 0.2 },
+        measuredSolderHeight: 102,
+        standardLimit: 'Max Solder Ball: 0.13mm, Min Clearance 0.13mm',
+        ipcClause: 'IPC-A-610H 5.2.7.2 Solder Balls',
+        reviewStatus: 'PENDING',
+        suggestedAction: '리플로우 프로파일 예열 구간 승온 속도와 솔더 페이스트 보관 상태(흡습)를 점검하세요.',
+        timestamp: '17:32:19',
       },
     ],
     components: [
@@ -478,12 +496,12 @@ export const SAMPLE_BOARDS: Record<string, PCBBoard> = {
         type: 'MISSING_COMPONENT',
         severity: 'CRITICAL',
         title: 'Missing 0201 RF Decoupling Capacitor',
-        description: 'Optical detection shows bare solder pads with no component body present. Optical contrast variance < 5%.',
+        description: '광학 검사 결과 부품 없이 솔더 패드만 보입니다. 광학 대비 편차 5% 미만입니다.',
         measuredOffset: { x: 0, y: 0, theta: 0 },
         standardLimit: 'Component Presence: 100%',
         ipcClause: 'IPC-A-610H 8.3.1 Missing Component',
         reviewStatus: 'PENDING',
-        suggestedAction: 'Inspect pick mounter nozzle #2 vacuum sensor and feeder reel tape peel-off tension.',
+        suggestedAction: '마운터 2번 노즐 진공 센서와 피더 릴 테이프 박리 장력을 점검하세요.',
         timestamp: '17:30:45',
       },
       {
@@ -493,13 +511,13 @@ export const SAMPLE_BOARDS: Record<string, PCBBoard> = {
         type: 'LIFTED_LEAD',
         severity: 'MAJOR',
         title: 'Lifted Lead / Coplanarity Exceeded (QFN pin 6)',
-        description: 'Corner lead lifted 32um from PCB pad plane. 3D phase profilometry height indicates insufficient wetting.',
+        description: '모서리 리드가 PCB 패드 면에서 32µm 들렸습니다. 3D 위상 측정 높이로 볼 때 젖음이 부족합니다.',
         measuredOffset: { x: 0.02, y: 0.01, theta: 0.3 },
         measuredSolderHeight: 22,
         standardLimit: 'Max Coplanarity: 25um',
         ipcClause: 'IPC-A-610H 7.3.4 Lead Coplanarity',
         reviewStatus: 'PENDING',
-        suggestedAction: 'Verify reflow peak temperature and soak zone duration for heavy ground plane dissipation.',
+        suggestedAction: '넓은 그라운드 면의 방열을 고려해 리플로우 피크 온도와 소크 구간 시간을 확인하세요.',
         timestamp: '17:30:48',
       },
     ],
@@ -647,25 +665,8 @@ export const SAMPLE_BOARDS: Record<string, PCBBoard> = {
   },
 };
 
-// SPC Control Chart Sample Dataset
-export const SPC_SAMPLE_SERIES: SPCDataPoint[] = Array.from({ length: 25 }, (_, i) => {
-  const baseShiftX = 0.015 + Math.sin(i * 0.4) * 0.02 + (i === 18 ? 0.08 : (Math.random() - 0.5) * 0.01);
-  const baseShiftY = -0.01 + Math.cos(i * 0.3) * 0.015 + (Math.random() - 0.5) * 0.01;
-  const baseRot = 0.4 + (i === 12 ? 3.2 : Math.sin(i * 0.5) * 0.5);
-  const solderHeight = 110 + (i === 18 ? 74 : (Math.random() - 0.5) * 15);
-  return {
-    sampleIndex: i + 1,
-    timestamp: `17:${String(10 + i).padStart(2, '0')}:00`,
-    shiftX: Number(baseShiftX.toFixed(3)),
-    shiftY: Number(baseShiftY.toFixed(3)),
-    rotationTheta: Number(baseRot.toFixed(2)),
-    solderVolume: Number((100 + (Math.random() - 0.5) * 18).toFixed(1)),
-    solderHeight: Number(solderHeight.toFixed(1)),
-    ucl: 0.06,
-    lcl: -0.06,
-    mean: 0.0,
-  };
-});
+// SPC Control Chart Sample Dataset (고정 시드: 열 때마다 같은 값)
+export const SPC_SAMPLE_SERIES: SPCDataPoint[] = makeSpcSeries();
 
 // Pareto Defect Modes
 export const PARETO_DEFECT_DATA = [

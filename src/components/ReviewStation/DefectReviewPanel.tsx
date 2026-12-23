@@ -13,10 +13,12 @@ import {
   CheckCheck,
   Flame,
   Wrench,
+  Trash2,
 } from 'lucide-react';
 import { InspectionDefect, ReviewStatus, PCBBoard, IPCClass, ThemeMode } from '../../types/aoi';
 import { LaserProfileGauge } from './LaserProfileGauge';
 import { MESTraceabilityLog } from './MESTraceabilityLog';
+import { measuredLabel, REVIEW_STATUS_LABEL } from '../../lib/defects';
 
 interface DefectReviewPanelProps {
   board: PCBBoard;
@@ -61,25 +63,37 @@ export const DefectReviewPanel: React.FC<DefectReviewPanelProps> = ({
       case 'CONFIRMED_DEFECT':
         return (
           <span className="text-red-500 flex items-center font-bold">
-            <XCircle className="w-3.5 h-3.5 mr-1" /> DEFECT REJECT
+            <XCircle className="w-3.5 h-3.5 mr-1" /> {REVIEW_STATUS_LABEL.CONFIRMED_DEFECT}
           </span>
         );
       case 'FALSE_CALL':
         return (
           <span className="text-emerald-500 flex items-center font-bold">
-            <CheckCircle className="w-3.5 h-3.5 mr-1" /> FALSE CALL (PASS)
+            <CheckCircle className="w-3.5 h-3.5 mr-1" /> {REVIEW_STATUS_LABEL.FALSE_CALL}
           </span>
         );
       case 'REWORK_SENT':
         return (
           <span className="text-blue-500 flex items-center font-bold">
-            <Clock className="w-3.5 h-3.5 mr-1" /> REWORK ASSIGNED
+            <Clock className="w-3.5 h-3.5 mr-1" /> {REVIEW_STATUS_LABEL.REWORK_SENT}
+          </span>
+        );
+      case 'REWORK_COMPLETED':
+        return (
+          <span className="text-emerald-500 flex items-center font-bold">
+            <Wrench className="w-3.5 h-3.5 mr-1" /> {REVIEW_STATUS_LABEL.REWORK_COMPLETED}
+          </span>
+        );
+      case 'SCRAPPED':
+        return (
+          <span className="text-slate-500 flex items-center font-bold">
+            <Trash2 className="w-3.5 h-3.5 mr-1" /> {REVIEW_STATUS_LABEL.SCRAPPED}
           </span>
         );
       default:
         return (
           <span className="text-amber-500 flex items-center font-semibold">
-            <HelpCircle className="w-3.5 h-3.5 mr-1" /> REVIEW PENDING
+            <HelpCircle className="w-3.5 h-3.5 mr-1" /> {REVIEW_STATUS_LABEL.PENDING}
           </span>
         );
     }
@@ -209,7 +223,7 @@ export const DefectReviewPanel: React.FC<DefectReviewPanelProps> = ({
                   Zero Defects Detected
                 </div>
                 <p className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-                  Board conforms with IPC-A-610 Class 3 standard criteria.
+                  보드가 IPC-A-610 Class 3 기준을 충족합니다.
                 </p>
               </div>
             ) : (
@@ -262,7 +276,7 @@ export const DefectReviewPanel: React.FC<DefectReviewPanelProps> = ({
                       <div>
                         <span className={isDark ? 'text-slate-500 block' : 'text-slate-400 block'}>Measured:</span>
                         <span className="text-amber-500 font-semibold">
-                          {def.measuredSolderHeight ? `${def.measuredSolderHeight}um` : `θ: ${def.measuredOffset?.theta}°`}
+                          {measuredLabel(def)}
                         </span>
                       </div>
                       <div>
@@ -314,7 +328,7 @@ export const DefectReviewPanel: React.FC<DefectReviewPanelProps> = ({
             </button>
           </div>
 
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-4 gap-2">
             <button
               id="btn-confirm-defect"
               onClick={() => onUpdateDefectStatus(selectedDefect.id, 'CONFIRMED_DEFECT', operatorComment)}
@@ -358,6 +372,25 @@ export const DefectReviewPanel: React.FC<DefectReviewPanelProps> = ({
             >
               <Clock className="w-4 h-4" />
               <span>Rework</span>
+            </button>
+
+            <button
+              id="btn-scrap"
+              onClick={() => {
+                if (window.confirm(`${selectedDefect.refDes} 결함 때문에 이 보드를 폐기(Scrap) 처리할까요? 보드는 FAIL로 집계됩니다.`)) {
+                  onUpdateDefectStatus(selectedDefect.id, 'SCRAPPED', operatorComment);
+                }
+              }}
+              className={`py-2 px-1 rounded-lg text-xs font-bold transition-all flex flex-col items-center justify-center space-y-1 ${
+                selectedDefect.reviewStatus === 'SCRAPPED'
+                  ? 'bg-slate-600 text-white shadow-md'
+                  : isDark
+                  ? 'bg-slate-500/10 hover:bg-slate-500/20 text-slate-300 border border-slate-500/20'
+                  : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200'
+              }`}
+            >
+              <Trash2 className="w-4 h-4" />
+              <span>Scrap</span>
             </button>
           </div>
 

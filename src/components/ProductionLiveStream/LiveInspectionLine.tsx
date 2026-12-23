@@ -25,6 +25,8 @@ export const LiveInspectionLine: React.FC = () => {
 
   const activeLine = useInspectionStore((s) => s.getActiveLine());
   const currentBoard = useInspectionStore((s) => s.getCurrentBoard());
+  // 아직 처리되지 않은 결함 수(가성불량·수리 완료 제외)
+  const activeDefects = currentBoard.defects.filter((d) => d.reviewStatus !== 'FALSE_CALL' && d.reviewStatus !== 'REWORK_COMPLETED').length;
   const isScanning = useInspectionStore((s) => s.isScanning);
   const scanProgress = useInspectionStore((s) => s.scanProgress);
   const triggerScan = useInspectionStore((s) => s.triggerScan);
@@ -112,7 +114,7 @@ export const LiveInspectionLine: React.FC = () => {
                   : 'text-amber-500'
               }`}
             >
-              {currentBoard.status === 'PASS' ? 'BOARD PASS' : currentBoard.status === 'FAIL' ? 'DEFECT FOUND' : 'REVIEW PENDING'}
+              {currentBoard.status === 'PASS' ? 'BOARD PASS' : currentBoard.status === 'FAIL' ? 'DEFECT FOUND' : 'REWORK PENDING'}
             </span>
           </div>
 
@@ -190,8 +192,8 @@ export const LiveInspectionLine: React.FC = () => {
           <div className={`text-[10px] font-semibold uppercase tracking-wider ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
             Active Defects
           </div>
-          <div className={`text-xl font-bold font-mono ${currentBoard.defects.length > 0 ? 'text-rose-500' : 'text-emerald-500'}`}>
-            {currentBoard.defects.length}
+          <div className={`text-xl font-bold font-mono ${activeDefects > 0 ? 'text-rose-500' : 'text-emerald-500'}`}>
+            {activeDefects}
           </div>
           <div className={`text-[10px] mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
             Requires manual review

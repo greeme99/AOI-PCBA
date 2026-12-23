@@ -7,7 +7,8 @@ import {
   CheckCircle2,
   RefreshCw,
 } from 'lucide-react';
-import { PCBBoard, AIRCAReport, ThemeMode } from '../../types/aoi';
+import { PCBBoard, ThemeMode } from '../../types/aoi';
+import { normalize8D, Report8DView } from '../../lib/report8d';
 
 interface Report8DModalProps {
   isOpen: boolean;
@@ -23,12 +24,15 @@ export const Report8DModal: React.FC<Report8DModalProps> = ({
   themeMode = 'dark',
 }) => {
   const [loading, setLoading] = useState(false);
-  const [report, setReport] = useState<AIRCAReport | null>(null);
+  const [report, setReport] = useState<Report8DView | null>(null);
+  // AI 호출 실패 이유. 값이 있으면 예시 보고서라고 표시한다.
+  const [aiError, setAiError] = useState<string | null>(null);
   const isDark = themeMode === 'dark';
 
   // Generate 8D Report via Gemini API
   const handleGenerateReport = async () => {
     setLoading(true);
+    setAiError(null);
     try {
       const response = await fetch('/api/gemini/rca-report', {
         method: 'POST',
@@ -54,43 +58,44 @@ export const Report8DModal: React.FC<Report8DModalProps> = ({
 
       const json = await response.json();
       if (json.success && json.report) {
-        setReport(json.report);
+        setReport(normalize8D(json.report));
       } else {
         throw new Error(json.error || 'Failed to generate 8D report');
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      setAiError(err?.message || 'AI 서버 응답 없음');
       setReport({
-        reportTitle: `8D Quality Problem Solving Investigation - ${board.model} Lot ${board.lotNumber}`,
+        reportTitle: `8D 품질 문제 해결 보고서(예시) - ${board.model} Lot ${board.lotNumber}`,
         d1Team: [
-          'Lead SMT Process Engineer: J. Doe',
-          'AOI Quality Specialist: K. Kim',
-          'Manufacturing Operations Supervisor: M. Chen',
+          'SMT 공정 엔지니어(리더): 예시 담당자 A',
+          'AOI 품질 담당: 예시 담당자 B',
+          '생산 운영 감독: 예시 담당자 C',
         ],
-        d2ProblemDescription: `During 3D optical inspection on ${board.smtLine}, ${board.defects.length} defect occurrences were flagged under IPC-A-610 Class 3 criteria. Defect modes encompass high-angle component tombstoning on passives and microscopic solder bridging on fine-pitch QFP/BGA IC pins.`,
+        d2ProblemDescription: `${board.smtLine} 3D 광학 검사에서 IPC-A-610 Class 3 기준으로 결함 ${board.defects.length}건이 검출됐습니다. 수동 부품 툼스톤과 미세 피치 QFP/BGA 핀의 솔더 브리지가 포함됩니다.`,
         d3ContainmentActions: [
-          'Quarantine Lot ' + board.lotNumber + ' in ESD-safe triage holding buffer.',
-          'Execute 100% 3D X-ray (AXI) supplementary screening on all assembled boards in current shift.',
-          'Pause SMT Line 1 stencil printer for squeegee calibration and optical wiper replacement.',
+          'Lot ' + board.lotNumber + '을(를) ESD 보호 격리 구역에 보류합니다.',
+          '현 교대 조립 보드 전량에 3D X-ray(AXI) 추가 선별을 실시합니다.',
+          'SMT Line 1 스텐실 인쇄기를 멈추고 스퀴지 교정과 와이퍼 교체를 합니다.',
         ],
         d4RootCause5Whys: [
-          'Why 1: Why did solder bridging occur? Excess solder paste deposition between adjacent 0.4mm pitch pads.',
-          'Why 2: Why was paste volume excessive? Stencil aperture underside experienced flux sludge bleeding.',
-          'Why 3: Why was underside bleeding not cleared? Auto-solvent wiper cycle was set to 15-print intervals instead of 3.',
-          'Why 4: Why was wiper interval set to 15? Operator adjusted parameter to compensate for tact time bottleneck.',
-          'Why 5 (Root Cause): Recipe lockdown control and change verification protocol was not enforced on Line 1 printer.',
+          'Why 1: 솔더 브리지가 왜 생겼나? 0.4mm 피치 인접 패드 사이에 솔더 페이스트가 과다 도포됨.',
+          'Why 2: 페이스트가 왜 과다했나? 스텐실 개구부 하부에 플럭스 찌꺼기가 번짐.',
+          'Why 3: 하부 번짐이 왜 제거되지 않았나? 자동 와이핑 주기가 3회가 아닌 15회로 설정됨.',
+          'Why 4: 와이핑 주기를 왜 15회로 바꿨나? 택트 타임 병목을 줄이려고 작업자가 값을 조정함.',
+          'Why 5 (근본 원인): Line 1 인쇄기에 레시피 잠금과 변경 검증 절차가 적용되지 않았습니다.',
         ],
         d5CorrectiveActions: [
-          'Mandate password-protected recipe parameters for auto-wipe frequency (Locked to every 3 prints).',
-          'Install nano-coated electroformed stencil (100um thickness) with trapezoidal aperture walls.',
-          'Recalibrate reflow oven zone 4-5 soak delta T to under 5°C across PCB assembly.',
+          '자동 와이핑 주기 레시피 값을 비밀번호로 잠급니다(인쇄 3회마다로 고정).',
+          '사다리꼴 개구부 벽면의 나노 코팅 전주 스텐실(두께 100µm)로 교체합니다.',
+          '리플로우 4~5존 소크 구간의 보드 내 온도 편차를 5°C 이하로 재교정합니다.',
         ],
         d6ValidateEffectiveness:
-          'Run 500-board trial batch with zero solder bridge occurrences and achieve process capability Cpk >= 1.67.',
+          '500매 시험 생산에서 솔더 브리지 0건, 공정능력 Cpk 1.67 이상을 확인합니다.',
         d7PreventRecurrence:
-          'Update SMT Standard Operating Procedure SOP-PRN-042 and integrate automated recipe parameter handshake between AOI and Stencil Printer.',
+          'SMT 표준작업절차 SOP-PRN-042를 개정하고 AOI와 스텐실 인쇄기 간 레시피 값 자동 연동을 적용합니다.',
         d8TeamRecognition:
-          'Investigation closed and verified by Quality Engineering Department. Acknowledgment to SMT Line 1 production and AOI review teams.',
+          '품질기술팀이 조사를 종결·검증했습니다. SMT Line 1 생산팀과 AOI 판정팀에 감사를 전합니다.',
       });
     } finally {
       setLoading(false);
@@ -139,7 +144,7 @@ export const Report8DModal: React.FC<Report8DModalProps> = ({
                 Generate Comprehensive 8D Investigation Report
               </h3>
               <p className={`text-xs max-w-md mx-auto ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                Synthesize all AOI optical defect data, IPC-A-610 standards, and SMT process logs into a standardized 8D quality report with 5-Whys breakdown.
+                AOI 결함 데이터, IPC-A-610 기준, SMT 공정 기록을 모아 5-Why 분석이 담긴 표준 8D 품질 보고서로 정리합니다.
               </p>
               <button
                 id="start-generate-8d-btn"
@@ -153,6 +158,11 @@ export const Report8DModal: React.FC<Report8DModalProps> = ({
             </div>
           ) : (
             <div className="space-y-4">
+              {aiError && (
+                <div id="report8d-fallback-notice" className="p-2.5 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-600 text-[11px] font-semibold">
+                  AI 연결 실패: {aiError}. 아래는 예시 8D 보고서이며 이 로트의 AI 분석 결과가 아닙니다.
+                </div>
+              )}
               {/* Header Box */}
               <div
                 className={`p-4 rounded-lg border flex justify-between items-start ${
@@ -318,6 +328,44 @@ export const Report8DModal: React.FC<Report8DModalProps> = ({
                     }`}
                   >
                     {report.d6ValidateEffectiveness}
+                  </div>
+                </div>
+                <div
+                  className={`p-3 rounded-lg border text-xs ${
+                    isDark ? 'bg-slate-900/70 border-slate-700' : 'bg-white border-slate-200 shadow-2xs'
+                  }`}
+                >
+                  <div className="font-bold text-purple-500 mb-1.5 flex items-center">
+                    <span className="w-5 h-5 rounded-full bg-purple-500/20 text-purple-600 text-[10px] flex items-center justify-center mr-1.5 border border-purple-500/40 font-bold">
+                      D7
+                    </span>
+                    Prevent Recurrence
+                  </div>
+                  <div
+                    className={`leading-relaxed p-2 rounded border ${
+                      isDark ? 'text-slate-300 bg-slate-950 border-slate-800' : 'text-slate-700 bg-slate-50 border-slate-200'
+                    }`}
+                  >
+                    {report.d7PreventRecurrence || '—'}
+                  </div>
+                </div>
+                <div
+                  className={`p-3 rounded-lg border text-xs ${
+                    isDark ? 'bg-slate-900/70 border-slate-700' : 'bg-white border-slate-200 shadow-2xs'
+                  }`}
+                >
+                  <div className="font-bold text-purple-500 mb-1.5 flex items-center">
+                    <span className="w-5 h-5 rounded-full bg-purple-500/20 text-purple-600 text-[10px] flex items-center justify-center mr-1.5 border border-purple-500/40 font-bold">
+                      D8
+                    </span>
+                    Team Recognition
+                  </div>
+                  <div
+                    className={`leading-relaxed p-2 rounded border ${
+                      isDark ? 'text-slate-300 bg-slate-950 border-slate-800' : 'text-slate-700 bg-slate-50 border-slate-200'
+                    }`}
+                  >
+                    {report.d8TeamRecognition || '—'}
                   </div>
                 </div>
               </div>

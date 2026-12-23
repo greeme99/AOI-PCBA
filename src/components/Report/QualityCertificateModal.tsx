@@ -18,6 +18,9 @@ import {
 } from 'lucide-react';
 import { PCBBoard, ThemeMode, InspectionCertificate } from '../../types/aoi';
 import { SAMPLE_INSPECTION_CERTIFICATES } from '../../mock/certificateAndEnsembleData';
+import { SPC_SAMPLE_SERIES } from '../../mock/pcbData';
+import { buildCertificate } from '../../lib/certificate';
+import { seriesCapability } from '../../lib/spc';
 
 interface QualityCertificateModalProps {
   isOpen: boolean;
@@ -32,17 +35,24 @@ export const QualityCertificateModal: React.FC<QualityCertificateModalProps> = (
   currentBoard,
   themeMode,
 }) => {
+  // 훅은 조건문보다 먼저 호출해야 한다(열고 닫을 때 화면이 깨지던 원인)
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportSuccess, setExportSuccess] = useState(false);
+
   if (!isOpen) return null;
 
   const isDark = themeMode === 'dark';
 
-  const defaultCert: InspectionCertificate =
+  const template: InspectionCertificate =
     SAMPLE_INSPECTION_CERTIFICATES[currentBoard.model] ||
     SAMPLE_INSPECTION_CERTIFICATES['ECU-2026-AUTO'];
-
-  const [certData, setCertData] = useState<InspectionCertificate>(defaultCert);
-  const [isExporting, setIsExporting] = useState(false);
-  const [exportSuccess, setExportSuccess] = useState(false);
+  // 현재 보드 판정 + SPC 화면과 같은 Cpk로 채운다
+  const certData = buildCertificate(currentBoard, template, seriesCapability(SPC_SAMPLE_SERIES, 'shiftX').cpk);
+  const stamp = {
+    PASSED_CERTIFIED: { text: 'PASSED & CERTIFIED', sub: '출하 승인', cls: 'emerald' },
+    CONDITIONAL_PASS: { text: 'CONDITIONAL PASS', sub: '리워크 완료 후 재발행', cls: 'amber' },
+    REJECTED: { text: 'REJECTED', sub: '미해결 결함 있음 · 출하 불가', cls: 'rose' },
+  }[certData.complianceStatus];
 
   // Trigger browser print or simulated PDF download
   const handlePrint = () => {
@@ -203,11 +213,15 @@ export const QualityCertificateModal: React.FC<QualityCertificateModalProps> = (
             }`}
           >
             {/* Watermark/Stamp badge */}
-            <div className="absolute top-8 right-8 border-2 border-emerald-500/60 rounded-xl px-4 py-2 transform rotate-6 pointer-events-none opacity-80 flex items-center space-x-2 bg-emerald-500/5">
-              <Award className="w-6 h-6 text-emerald-500" />
+            <div
+              className={`absolute top-8 right-8 border-2 rounded-xl px-4 py-2 transform rotate-6 pointer-events-none opacity-80 flex items-center space-x-2 ${
+                stamp.cls === 'emerald' ? 'border-emerald-500/60 bg-emerald-500/5 text-emerald-500' : stamp.cls === 'amber' ? 'border-amber-500/60 bg-amber-500/5 text-amber-500' : 'border-rose-500/60 bg-rose-500/5 text-rose-500'
+              }`}
+            >
+              <Award className="w-6 h-6" />
               <div>
-                <div className="text-[11px] font-extrabold text-emerald-500 tracking-wider">PASSED & CERTIFIED</div>
-                <div className="text-[9px] font-mono text-emerald-600">SMT 3D-AOI VERIFIED</div>
+                <div className="text-[11px] font-extrabold tracking-wider">{stamp.text}</div>
+                <div className="text-[9px]">{stamp.sub}</div>
               </div>
             </div>
 
@@ -402,7 +416,7 @@ export const QualityCertificateModal: React.FC<QualityCertificateModalProps> = (
                   {certData.digitalSignatureHash}
                 </div>
                 <div className="text-[10px] text-slate-400 italic">
-                  * 본 성적서는 자동 광학 검사(3D-AOI) 시스템에 의해 암호화 생성되었으며 위변조 방지 블록체인 해시가 적용되었습니다.
+                  * 데모 성적서입니다. 전자서명·위변조 방지 해시는 아직 연동되지 않았습니다.
                 </div>
               </div>
 
@@ -413,7 +427,7 @@ export const QualityCertificateModal: React.FC<QualityCertificateModalProps> = (
                 <div className="text-left text-[10px] space-y-0.5">
                   <div className="font-bold text-blue-500">QR 진위확인</div>
                   <div className="text-slate-400">Scan to Verify</div>
-                  <div className="font-mono text-[9px] text-emerald-500 font-bold">AUTHENTIC OK</div>
+                  <div className="font-mono text-[9px] text-amber-500 font-bold">DEMO · 미연동</div>
                 </div>
               </div>
             </div>

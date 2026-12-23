@@ -17,10 +17,10 @@
 
 | 구분 | URL / 접속 링크 | 설명 및 사용 방법 |
 | :--- | :--- | :--- |
-| **🚀 실시간 라이브 웹 앱 (Active Live)** | **[👉 AOI-PCBA 실시간 웹 열기 (클릭)](https://ais-dev-or3mlqddiogqro7vrslhqb-650867111857.asia-east1.run.app)** | **현재 즉시 작동 중인 메인 접속 URL** (크롬/모바일 새 탭에서 즉시 전체화면 실행) |
-| **🌟 배포/공유 스냅샷 (Shared App)** | [https://ais-pre-or3mlqddiogqro7vrslhqb-650867111857.asia-east1.run.app](https://ais-pre-or3mlqddiogqro7vrslhqb-650867111857.asia-east1.run.app) | 상단 **Share** 버튼을 통해 공유 스냅샷 발행 시 활성화되는 URL |
+| **🚀 운영 웹 앱 (Render)** | **[👉 AOI-PCBA 운영 화면 열기](https://aoi-pcba-intelligence.onrender.com)** | main 브랜치에 push하면 자동 배포되는 풀스택(Express + AI API) 주소 |
+| **📄 정적 미리보기 (GitHub Pages)** | [https://greeme99.github.io/AOI-PCBA/](https://greeme99.github.io/AOI-PCBA/) | 화면만 확인용. `/api`가 없어 AI 진단·학습 DB는 동작하지 않음 |
 | **🐙 GitHub 원격 저장소** | [https://github.com/greeme99/AOI-PCBA](https://github.com/greeme99/AOI-PCBA) | 전체 소스코드 관리 Git Repository |
-| **⚙️ 인프라 환경** | Google Cloud Run (Container Port: `3000`, Host: `0.0.0.0`) | Node.js + Express 풀스택 클라우드 런타임 |
+| **⚙️ 인프라 환경** | Render Web Service (Node.js + Express, `npm start`) | 이전 Google AI Studio(Cloud Run) 주소는 2026-12 기준 열리지 않음 |
 | **🤖 AI 엔진** | Google Gemini 3.7 Flash (`@google/genai` SDK) | 3D AOI 결함 원인 분석 및 IPC-A-610 진단 |
 
 ---

@@ -16,6 +16,7 @@ import {
   INITIAL_RECIPES,
 } from '../mock/pcbData';
 import { boardStatusFromDefects } from '../lib/boards';
+import { learningMetrics } from '../lib/defects';
 
 interface InspectionState {
   // --- Line & Board ---
@@ -46,7 +47,7 @@ interface InspectionState {
   recipes: Record<string, InspectionRecipe>;
 
   // --- Toast ---
-  learningSyncToast: { show: boolean; text: string; subText: string } | null;
+  learningSyncToast: { show: boolean; text: string; subText: string; failed?: boolean } | null;
 
   // --- Computed Getters (functions) ---
   getCurrentBoard: () => PCBBoard;
@@ -74,7 +75,7 @@ interface InspectionState {
   importBoard: (board: PCBBoard) => void;
   importSmartphoneBoard: (board: PCBBoard) => void;
   applyAutoRecipe: (recipe: InspectionRecipe) => void;
-  setLearningSyncToast: (toast: { show: boolean; text: string; subText: string } | null) => void;
+  setLearningSyncToast: (toast: { show: boolean; text: string; subText: string; failed?: boolean } | null) => void;
 }
 
 export const useInspectionStore = create<InspectionState>()((set, get) => ({
@@ -177,31 +178,31 @@ export const useInspectionStore = create<InspectionState>()((set, get) => ({
         body: JSON.stringify({
           boardModel: board.model,
           componentRefDes: targetDefect.refDes,
-          packageType: (targetDefect as any).componentType || 'SMD',
+          packageType: board.components.find((c) => c.id === targetDefect.componentId)?.packageType || 'SMD',
           defectType: targetDefect.type,
           severity: targetDefect.severity,
           disposition: status,
           operatorId: 'OP-441',
-          operatorNotes: comment || `판정 상태: ${status} (Auto-logged from AOI Review Console)`,
+          operatorNotes: comment || `판정 상태: ${status} (AOI 판정 화면에서 자동 기록)`,
           opticalLighting: lightingMode,
-          measuredMetrics: {
-            solderHeightUm: (targetDefect as any).solderHeight || 140,
-            wettingAngleDeg: (targetDefect as any).wettingAngle || 45,
-            leadCoplanarityUm: (targetDefect as any).coplanarity || 18,
-            solderVolumePct: (targetDefect as any).solderVolume || 100,
-            offsetX: (targetDefect as any).offsetX,
-            offsetY: (targetDefect as any).offsetY,
-            rotation: (targetDefect as any).rotation,
-          },
+          measuredMetrics: learningMetrics(targetDefect),
         }),
       })
-        .then(() => {
+        .then((res) => {
+          const ok = res.ok;
           set({
-            learningSyncToast: {
-              show: true,
-              text: `[${targetDefect.refDes}] ${status === 'FALSE_CALL' ? '가성불량' : '결함'} 샘플이 AI 학습 DB에 자동 등록되었습니다.`,
-              subText: '검출 가중치 최적화 데이터셋에 실시간 반영 완료 (+1 Sample)',
-            },
+            learningSyncToast: ok
+              ? {
+                  show: true,
+                  text: `[${targetDefect.refDes}] ${status === 'FALSE_CALL' ? '가성불량' : '결함'} 샘플이 AI 학습 DB에 등록되었습니다.`,
+                  subText: '학습 대기열에 1건 추가 (+1 Sample)',
+                }
+              : {
+                  show: true,
+                  text: `[${targetDefect.refDes}] 학습 DB 등록에 실패했습니다 (HTTP ${res.status}).`,
+                  subText: '판정 결과는 화면에 반영됐고, 학습 DB에는 저장되지 않았습니다.',
+                  failed: true,
+                },
           });
           setTimeout(() => set({ learningSyncToast: null }), 4000);
         })

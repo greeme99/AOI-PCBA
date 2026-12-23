@@ -1,0 +1,24 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { buildCertificate } from '../src/lib/certificate.ts';
+
+const template: any = { certificateNo: 'C-1', totalInspected: 1250, criticalDefectLogs: [], solderJointSamples: [] };
+const board = (status: string, rs: string[]): any => ({
+  model: 'ECU-2026-AUTO', lotNumber: 'LOT-1', smtLine: 'LINE-01', barcode: 'SN1', status,
+  defects: rs.map((reviewStatus, i) => ({ refDes: `U${i}`, type: 'SOLDER_BRIDGE', measuredSolderHeight: 184, standardLimit: 'Max 0um', reviewStatus })),
+});
+
+test('미판정 결함이 있는 FAIL 보드는 합격 성적서가 나오지 않는다', () => {
+  const c = buildCertificate(board('FAIL', ['PENDING', 'FALSE_CALL']), template, 0.836);
+  assert.equal(c.complianceStatus, 'REJECTED');
+  assert.equal(c.cpkIndex, 0.84);
+  assert.match(c.notes, /미해결 결함 1건/);
+  assert.equal(c.criticalDefectLogs.length, 2);
+  assert.equal(c.criticalDefectLogs[0].measuredVal, '184 µm');
+});
+
+test('모두 판정 완료된 PASS 보드는 합격', () => {
+  const c = buildCertificate(board('PASS', ['FALSE_CALL', 'REWORK_COMPLETED']), template, 1.5);
+  assert.equal(c.complianceStatus, 'PASSED_CERTIFIED');
+  assert.equal(c.criticalDefectLogs[1].disposition, 'REWORK DONE · 수리 완료');
+});

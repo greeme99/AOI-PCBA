@@ -126,7 +126,7 @@ export const GlobalModals: React.FC = () => {
       {learningSyncToast?.show && (
         <div
           id="learning-sync-toast"
-          className="fixed bottom-6 right-6 z-50 p-4 rounded-xl shadow-2xl border bg-slate-900/95 border-cyan-500/50 text-white flex items-start space-x-3 animate-fade-in max-w-md backdrop-blur-md"
+          className="fixed bottom-6 left-6 z-50 p-4 rounded-xl shadow-2xl border bg-slate-900/95 border-cyan-500/50 pointer-events-none text-white flex items-start space-x-3 animate-fade-in max-w-md backdrop-blur-md"
         >
           <div className="p-2 rounded-lg bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 shrink-0">
             <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 block animate-ping" />
@@ -134,7 +134,7 @@ export const GlobalModals: React.FC = () => {
           <div className="flex-1">
             <div className="flex items-center justify-between">
               <h4 className="text-xs font-bold text-cyan-300">AI 오류 학습 DB 자동 동기화</h4>
-              <span className="text-[10px] text-cyan-400 font-mono">+1 Sample Saved</span>
+              {!learningSyncToast.failed && <span className="text-[10px] text-cyan-400 font-mono">+1 Sample Saved</span>}
             </div>
             <p className="text-xs font-medium text-slate-200 mt-1">{learningSyncToast.text}</p>
             <p className="text-[10px] text-slate-400 mt-0.5">{learningSyncToast.subText}</p>

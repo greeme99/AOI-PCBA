@@ -18,7 +18,8 @@ import {
 import { InspectionDefect, ReviewStatus, PCBBoard, IPCClass, ThemeMode } from '../../types/aoi';
 import { LaserProfileGauge } from './LaserProfileGauge';
 import { MESTraceabilityLog } from './MESTraceabilityLog';
-import { measuredLabel, REVIEW_STATUS_LABEL } from '../../lib/defects';
+import { measuredLabel, REVIEW_STATUS_LABEL, specLabel } from '../../lib/defects';
+import { useInspectionStore } from '../../stores/useInspectionStore';
 
 interface DefectReviewPanelProps {
   board: PCBBoard;
@@ -43,6 +44,8 @@ export const DefectReviewPanel: React.FC<DefectReviewPanelProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<'triage' | 'laserProfile' | 'mesTrace'>('triage');
   const [operatorComment, setOperatorComment] = useState('');
+  // 툼스톤 허용 각도 표기는 이 보드 모델의 레시피 값을 따른다
+  const recipe = useInspectionStore((s) => s.recipes[board.model]);
   const isDark = themeMode === 'dark';
 
   const getSeverityBadge = (sev: InspectionDefect['severity']) => {
@@ -103,7 +106,7 @@ export const DefectReviewPanel: React.FC<DefectReviewPanelProps> = ({
   const handleBatchPassFalseCalls = () => {
     board.defects.forEach((d) => {
       if (d.severity === 'MINOR' && d.reviewStatus === 'PENDING') {
-        onUpdateDefectStatus(d.id, 'FALSE_CALL', 'Auto-calibrated tolerance threshold');
+        onUpdateDefectStatus(d.id, 'FALSE_CALL', 'MINOR 결함 일괄 가성 처리(허용 공차 이내)');
       }
     });
   };
@@ -281,7 +284,7 @@ export const DefectReviewPanel: React.FC<DefectReviewPanelProps> = ({
                       </div>
                       <div>
                         <span className={isDark ? 'text-slate-500 block' : 'text-slate-400 block'}>IPC Standard:</span>
-                        <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>{def.standardLimit}</span>
+                        <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>{specLabel(def, recipe)}</span>
                       </div>
                     </div>
 

@@ -103,7 +103,7 @@ export const GlobalModals: React.FC = () => {
           updateDefectStatus(
             resolvedDefectId,
             'REWORK_COMPLETED',
-            `Repaired via ${reworkRecord.repairMethod} (${reworkRecord.temperatureC}°C) by ${reworkRecord.operatorId}`
+            `${reworkRecord.repairMethod} (${reworkRecord.temperatureC}°C)로 수리 완료 · 작업자 ${reworkRecord.operatorId}`
           );
         }}
         themeMode={themeMode}

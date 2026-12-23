@@ -165,7 +165,7 @@ export const AutoTeachingModal: React.FC<AutoTeachingModalProps> = ({
       algorithms: {
         solderBridgeThreshold: autoSigmaTolerance === '6_SIGMA' ? 88 : 80,
         missingPartContrast: 65,
-        tombstoneMaxAngleDeg: 12,
+        tombstoneMaxAngleDeg: 5,
         polarityMatchConfidence: 94,
         placementToleranceMm: 0.08,
         solderHeightMinUm: 70,
@@ -317,7 +317,7 @@ export const AutoTeachingModal: React.FC<AutoTeachingModalProps> = ({
                 </div>
                 <div className="space-y-2 text-xs font-mono">
                   {[
-                    { pkg: '0402 / 0603 Chip Resistor/Cap', algo: 'Dual-Pad Solder Volume + Tombstone Angle Laser Profiler', toll: '±0.06mm / < 12°' },
+                    { pkg: '0402 / 0603 Chip Resistor/Cap', algo: 'Dual-Pad Solder Volume + Tombstone Angle Laser Profiler', toll: '±0.06mm / < 5°' },
                     { pkg: 'QFP-64 / SOIC-8 Lead IC', algo: 'Multi-Lead Pitch Bridge + Lifted Lead Coplanarity', toll: 'Zero Bridge / < 45um' },
                     { pkg: 'BGA-64 Array / QFN-32', algo: 'Corner Joint Wetting + Body Rotation Theta', toll: '±0.08mm / ±0.5°' },
                   ].map((row, idx) => (

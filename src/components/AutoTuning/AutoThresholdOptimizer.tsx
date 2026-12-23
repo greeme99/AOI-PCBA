@@ -78,12 +78,10 @@ export const AutoThresholdOptimizer: React.FC<AutoThresholdOptimizerProps> = ({
     const updated: InspectionRecipe = {
       ...activeRecipe,
       version: `${activeRecipe.version.split('-')[0]}.1-AI-Optimized`,
+      // 화면에 보이는 추천값을 그대로 레시피에 반영한다(예전에는 화면과 다른 값을 고정으로 넣었다)
       algorithms: {
         ...activeRecipe.algorithms,
-        solderHeightMinUm: 62,
-        solderBridgeThreshold: 24,
-        placementToleranceMm: 0.055,
-        tombstoneMaxAngleDeg: 4.5,
+        ...Object.fromEntries(tuneData.parameters.map((p) => [p.paramKey, p.recommendedValue])),
       },
     };
     onUpdateRecipe(updated);
@@ -408,7 +406,7 @@ export const AutoThresholdOptimizer: React.FC<AutoThresholdOptimizerProps> = ({
                     </div>
                   </td>
                   <td className="py-3.5 px-4 font-mono font-medium text-slate-400">
-                    {param.currentValue} {param.unit}
+                    {(activeRecipe.algorithms as unknown as Record<string, number>)[param.paramKey] ?? param.currentValue} {param.unit}
                   </td>
                   <td className="py-3.5 px-4 font-mono font-bold text-emerald-400">
                     <div className="flex items-center space-x-1.5">

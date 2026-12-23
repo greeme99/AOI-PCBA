@@ -20,6 +20,7 @@ import { PCBBoard, ThemeMode, InspectionCertificate } from '../../types/aoi';
 import { SAMPLE_INSPECTION_CERTIFICATES } from '../../mock/certificateAndEnsembleData';
 import { SPC_SAMPLE_SERIES } from '../../mock/pcbData';
 import { buildCertificate } from '../../lib/certificate';
+import { useInspectionStore } from '../../stores/useInspectionStore';
 import { seriesCapability } from '../../lib/spc';
 
 interface QualityCertificateModalProps {
@@ -38,6 +39,8 @@ export const QualityCertificateModal: React.FC<QualityCertificateModalProps> = (
   // 훅은 조건문보다 먼저 호출해야 한다(열고 닫을 때 화면이 깨지던 원인)
   const [isExporting, setIsExporting] = useState(false);
   const [exportSuccess, setExportSuccess] = useState(false);
+  const smtLines = useInspectionStore((s) => s.smtLines);
+  const recipes = useInspectionStore((s) => s.recipes);
 
   if (!isOpen) return null;
 
@@ -47,7 +50,9 @@ export const QualityCertificateModal: React.FC<QualityCertificateModalProps> = (
     SAMPLE_INSPECTION_CERTIFICATES[currentBoard.model] ||
     SAMPLE_INSPECTION_CERTIFICATES['ECU-2026-AUTO'];
   // 현재 보드 판정 + SPC 화면과 같은 Cpk로 채운다
-  const certData = buildCertificate(currentBoard, template, seriesCapability(SPC_SAMPLE_SERIES, 'shiftX').cpk);
+  // 수량·FPY·DPMO는 보드가 검사된 라인의 실적(SPC 화면과 같은 값)
+  const line = smtLines.find((l) => l.id === currentBoard.smtLine);
+  const certData = buildCertificate(currentBoard, template, seriesCapability(SPC_SAMPLE_SERIES, 'shiftX').cpk, line, new Date(), recipes[currentBoard.model]);
   const stamp = {
     PASSED_CERTIFIED: { text: 'PASSED & CERTIFIED', sub: '출하 승인', cls: 'emerald' },
     CONDITIONAL_PASS: { text: 'CONDITIONAL PASS', sub: '리워크 완료 후 재발행', cls: 'amber' },

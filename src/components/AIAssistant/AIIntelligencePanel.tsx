@@ -12,6 +12,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { InspectionDefect, PCBComponent, PCBBoard, AIDefectDiagnosis, IPCClass, ThemeMode } from '../../types/aoi';
+import { friendlyAiError } from '../../lib/aiError';
 
 interface AIIntelligencePanelProps {
   board: PCBBoard;
@@ -43,7 +44,7 @@ export const AIIntelligencePanel: React.FC<AIIntelligencePanelProps> = ({
   const [messages, setMessages] = useState<Array<{ role: 'user' | 'assistant'; content: string }>>([
     {
       role: 'assistant',
-      content: `Hello! I am the AOI-PCBA Intelligence Assistant. I am monitoring ${board.model} on ${board.smtLine}. Ask me anything about SMT process root causes, IPC-A-610 standard compliance, reflow thermal profiles, or 3D optical inspection recipe tuning.`,
+      content: `안녕하세요. AOI-PCBA AI 어시스턴트입니다. 지금 ${board.smtLine}의 ${board.model}을(를) 보고 있습니다. SMT 공정 불량 원인, IPC-A-610 판정 기준, 리플로우 온도 프로파일, 3D AOI 레시피 조정 등을 물어보세요.`,
     },
   ]);
   const [chatInput, setChatInput] = useState('');
@@ -79,7 +80,7 @@ export const AIIntelligencePanel: React.FC<AIIntelligencePanelProps> = ({
       }
     } catch (err: any) {
       console.error(err);
-      setAiError(err?.message || 'AI 서버 응답 없음');
+      setAiError(friendlyAiError(err));
       // 예시 진단(AI 결과 아님): 결함의 IPC 조항과 권장 조치를 그대로 쓴다
       setDiagnosis({
         ipcVerdict: 'Defect (Reject)',
@@ -148,7 +149,7 @@ export const AIIntelligencePanel: React.FC<AIIntelligencePanelProps> = ({
         ...newMessages,
         {
           role: 'assistant',
-          content: `(AI 연결 실패: ${err?.message || '서버 응답 없음'} · 아래는 예시 답변입니다) ${board.model}의 다음 배치 전에 스텐실 개구부 Area Ratio(>= 0.66)와 마운터 노즐 진공 센서를 점검하세요.`,
+          content: `(AI 연결 실패: ${friendlyAiError(err)} · 아래는 예시 답변입니다) ${board.model}의 다음 배치 전에 스텐실 개구부 Area Ratio(>= 0.66)와 마운터 노즐 진공 센서를 점검하세요.`,
         },
       ]);
     } finally {

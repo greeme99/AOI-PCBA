@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 import {
   PCBBoard,
   PCBComponent,
@@ -76,186 +77,219 @@ interface InspectionState {
   importSmartphoneBoard: (board: PCBBoard) => void;
   applyAutoRecipe: (recipe: InspectionRecipe) => void;
   setLearningSyncToast: (toast: { show: boolean; text: string; subText: string; failed?: boolean } | null) => void;
+  resetDemoData: () => void;
 }
 
-export const useInspectionStore = create<InspectionState>()((set, get) => ({
-  // --- Initial State ---
-  smtLines: INITIAL_SMT_LINES,
-  activeLineId: 'LINE-01',
-  boards: SAMPLE_BOARDS,
-  currentModelKey: 'ECU-2026-AUTO',
-  selectedDefect: SAMPLE_BOARDS['ECU-2026-AUTO'].defects[0] || null,
-  selectedComponent: SAMPLE_BOARDS['ECU-2026-AUTO'].components[0] || null,
+export const useInspectionStore = create<InspectionState>()(
+  persist(
+    (set, get) => ({
+      // --- Initial State ---
+      smtLines: INITIAL_SMT_LINES,
+      activeLineId: 'LINE-01',
+      boards: SAMPLE_BOARDS,
+      currentModelKey: 'ECU-2026-AUTO',
+      selectedDefect: SAMPLE_BOARDS['ECU-2026-AUTO'].defects[0] || null,
+      selectedComponent: SAMPLE_BOARDS['ECU-2026-AUTO'].components[0] || null,
 
-  lightingMode: 'COMPOSITE_RGB',
-  cameraAngle: 'TOP_COAXIAL',
-  showSilkscreen: true,
-  showTraces: true,
-  showPads: true,
-  showDefectOverlay: true,
-  show3DHeightMap: false,
-  isPanelMode: false,
-  zoomLevel: 1.0,
+      lightingMode: 'COMPOSITE_RGB',
+      cameraAngle: 'TOP_COAXIAL',
+      showSilkscreen: true,
+      showTraces: true,
+      showPads: true,
+      showDefectOverlay: true,
+      show3DHeightMap: false,
+      isPanelMode: false,
+      zoomLevel: 1.0,
 
-  isScanning: false,
-  scanProgress: 0,
+      isScanning: false,
+      scanProgress: 0,
 
-  ipcClass: 'Class 3 (High Reliability / Automotive)',
-  recipes: INITIAL_RECIPES,
+      ipcClass: 'Class 3 (High Reliability / Automotive)',
+      recipes: INITIAL_RECIPES,
 
-  learningSyncToast: null,
+      learningSyncToast: null,
 
-  // --- Computed Getters ---
-  getCurrentBoard: () => {
-    const { boards, currentModelKey } = get();
-    return boards[currentModelKey] || SAMPLE_BOARDS['ECU-2026-AUTO'];
-  },
-
-  getActiveLine: () => {
-    const { smtLines, activeLineId } = get();
-    return smtLines.find((l) => l.id === activeLineId) || smtLines[0];
-  },
-
-  getCurrentRecipe: () => {
-    const { recipes, currentModelKey } = get();
-    return recipes[currentModelKey] || INITIAL_RECIPES['ECU-2026-AUTO'];
-  },
-
-  // --- Actions ---
-  selectLine: (lineId) => set({ activeLineId: lineId }),
-
-  selectModel: (modelKey) => {
-    const { boards } = get();
-    const targetBoard = boards[modelKey];
-    set({
-      currentModelKey: modelKey,
-      selectedDefect: targetBoard?.defects[0] || null,
-      selectedComponent: targetBoard?.components[0] || null,
-    });
-  },
-
-  setSelectedDefect: (defect) => set({ selectedDefect: defect }),
-  setSelectedComponent: (component) => set({ selectedComponent: component }),
-  setLightingMode: (mode) => set({ lightingMode: mode }),
-  setCameraAngle: (angle) => set({ cameraAngle: angle }),
-  setShowSilkscreen: (show) => set({ showSilkscreen: show }),
-  setShowTraces: (show) => set({ showTraces: show }),
-  setShowPads: (show) => set({ showPads: show }),
-  setShowDefectOverlay: (show) => set({ showDefectOverlay: show }),
-  setShow3DHeightMap: (show) => set({ show3DHeightMap: show }),
-  setIsPanelMode: (mode) => set({ isPanelMode: mode }),
-  setZoomLevel: (level) => set({ zoomLevel: level }),
-  setIpcClass: (cls) => set({ ipcClass: cls }),
-  setLearningSyncToast: (toast) => set({ learningSyncToast: toast }),
-
-  triggerScan: () => {
-    if (get().isScanning) return;
-    set({ isScanning: true, scanProgress: 0 });
-
-    let progress = 0;
-    const interval = setInterval(() => {
-      progress += 5;
-      set({ scanProgress: progress });
-      if (progress >= 100) {
-        clearInterval(interval);
-        set({ isScanning: false });
-      }
-    }, 45);
-  },
-
-  updateDefectStatus: (defectId, status, comment) => {
-    const { currentModelKey, boards, lightingMode } = get();
-    const board = boards[currentModelKey];
-    if (!board) return;
-
-    const targetDefect = board.defects.find((d) => d.id === defectId);
-
-    // Auto-update to Defect Learning DB on backend
-    if (targetDefect) {
-      fetch('/api/defect-db/record', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          boardModel: board.model,
-          componentRefDes: targetDefect.refDes,
-          packageType: board.components.find((c) => c.id === targetDefect.componentId)?.packageType || 'SMD',
-          defectType: targetDefect.type,
-          severity: targetDefect.severity,
-          disposition: status,
-          operatorId: 'OP-441',
-          operatorNotes: comment || `판정 상태: ${status} (AOI 판정 화면에서 자동 기록)`,
-          opticalLighting: lightingMode,
-          measuredMetrics: learningMetrics(targetDefect),
-        }),
-      })
-        .then((res) => {
-          const ok = res.ok;
-          set({
-            learningSyncToast: ok
-              ? {
-                  show: true,
-                  text: `[${targetDefect.refDes}] ${status === 'FALSE_CALL' ? '가성불량' : '결함'} 샘플이 AI 학습 DB에 등록되었습니다.`,
-                  subText: '학습 대기열에 1건 추가 (+1 Sample)',
-                }
-              : {
-                  show: true,
-                  text: `[${targetDefect.refDes}] 학습 DB 등록에 실패했습니다 (HTTP ${res.status}).`,
-                  subText: '판정 결과는 화면에 반영됐고, 학습 DB에는 저장되지 않았습니다.',
-                  failed: true,
-                },
-          });
-          setTimeout(() => set({ learningSyncToast: null }), 4000);
-        })
-        .catch((err) => console.error('Failed to auto-record to Defect DB:', err));
-    }
-
-    const updatedDefects = board.defects.map((d) =>
-      d.id === defectId ? { ...d, reviewStatus: status, reviewComment: comment } : d
-    );
-
-    set({
-      boards: {
-        ...boards,
-        [currentModelKey]: {
-          ...board,
-          status: boardStatusFromDefects(updatedDefects),
-          defects: updatedDefects,
-        },
+      // --- Computed Getters ---
+      getCurrentBoard: () => {
+        const { boards, currentModelKey } = get();
+        return boards[currentModelKey] || SAMPLE_BOARDS['ECU-2026-AUTO'];
       },
-    });
-  },
 
-  saveRecipe: (updated) => {
-    const { currentModelKey, recipes } = get();
-    set({
-      recipes: { ...recipes, [currentModelKey]: updated },
-    });
-  },
+      getActiveLine: () => {
+        const { smtLines, activeLineId } = get();
+        return smtLines.find((l) => l.id === activeLineId) || smtLines[0];
+      },
 
-  importBoard: (newBoard) => {
-    const { boards } = get();
-    set({
-      boards: { ...boards, [newBoard.model]: newBoard },
-      currentModelKey: newBoard.model,
-      selectedDefect: newBoard.defects[0] || null,
-      selectedComponent: newBoard.components[0] || null,
-    });
-  },
+      getCurrentRecipe: () => {
+        const { recipes, currentModelKey } = get();
+        return recipes[currentModelKey] || INITIAL_RECIPES['ECU-2026-AUTO'];
+      },
 
-  importSmartphoneBoard: (newBoard) => {
-    const { boards } = get();
-    set({
-      boards: { ...boards, [newBoard.id]: newBoard },
-      currentModelKey: newBoard.id,
-      selectedDefect: newBoard.defects[0] || null,
-      selectedComponent: newBoard.components[0] || null,
-    });
-  },
+      // --- Actions ---
+      selectLine: (lineId) => set({ activeLineId: lineId }),
 
-  applyAutoRecipe: (newRecipe) => {
-    const { recipes } = get();
-    set({
-      recipes: { ...recipes, [newRecipe.modelName]: newRecipe },
-    });
-  },
-}));
+      selectModel: (modelKey) => {
+        const { boards } = get();
+        const targetBoard = boards[modelKey];
+        set({
+          currentModelKey: modelKey,
+          selectedDefect: targetBoard?.defects[0] || null,
+          selectedComponent: targetBoard?.components[0] || null,
+        });
+      },
+
+      setSelectedDefect: (defect) => set({ selectedDefect: defect }),
+      setSelectedComponent: (component) => set({ selectedComponent: component }),
+      setLightingMode: (mode) => set({ lightingMode: mode }),
+      setCameraAngle: (angle) => set({ cameraAngle: angle }),
+      setShowSilkscreen: (show) => set({ showSilkscreen: show }),
+      setShowTraces: (show) => set({ showTraces: show }),
+      setShowPads: (show) => set({ showPads: show }),
+      setShowDefectOverlay: (show) => set({ showDefectOverlay: show }),
+      setShow3DHeightMap: (show) => set({ show3DHeightMap: show }),
+      setIsPanelMode: (mode) => set({ isPanelMode: mode }),
+      setZoomLevel: (level) => set({ zoomLevel: level }),
+      setIpcClass: (cls) => set({ ipcClass: cls }),
+      setLearningSyncToast: (toast) => set({ learningSyncToast: toast }),
+
+      triggerScan: () => {
+        if (get().isScanning) return;
+        set({ isScanning: true, scanProgress: 0 });
+
+        let progress = 0;
+        const interval = setInterval(() => {
+          progress += 5;
+          set({ scanProgress: progress });
+          if (progress >= 100) {
+            clearInterval(interval);
+            set({ isScanning: false });
+          }
+        }, 45);
+      },
+
+      updateDefectStatus: (defectId, status, comment) => {
+        const { currentModelKey, boards, lightingMode } = get();
+        const board = boards[currentModelKey];
+        if (!board) return;
+
+        const targetDefect = board.defects.find((d) => d.id === defectId);
+
+        // Auto-update to Defect Learning DB on backend
+        if (targetDefect) {
+          fetch('/api/defect-db/record', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              boardModel: board.model,
+              componentRefDes: targetDefect.refDes,
+              packageType: board.components.find((c) => c.id === targetDefect.componentId)?.packageType || 'SMD',
+              defectType: targetDefect.type,
+              severity: targetDefect.severity,
+              disposition: status,
+              operatorId: 'OP-441',
+              operatorNotes: comment || `판정 상태: ${status} (AOI 판정 화면에서 자동 기록)`,
+              opticalLighting: lightingMode,
+              measuredMetrics: learningMetrics(targetDefect),
+            }),
+          })
+            .then((res) => {
+              const ok = res.ok;
+              set({
+                learningSyncToast: ok
+                  ? {
+                      show: true,
+                      text: `[${targetDefect.refDes}] ${status === 'FALSE_CALL' ? '가성불량' : '결함'} 샘플이 AI 학습 DB에 등록되었습니다.`,
+                      subText: '학습 대기열에 1건 추가 (+1 Sample)',
+                    }
+                  : {
+                      show: true,
+                      text: `[${targetDefect.refDes}] 학습 DB 등록에 실패했습니다 (HTTP ${res.status}).`,
+                      subText: '판정 결과는 화면에 반영됐고, 학습 DB에는 저장되지 않았습니다.',
+                      failed: true,
+                    },
+              });
+              setTimeout(() => set({ learningSyncToast: null }), 4000);
+            })
+            .catch((err) => console.error('Failed to auto-record to Defect DB:', err));
+        }
+
+        const updatedDefects = board.defects.map((d) =>
+          d.id === defectId ? { ...d, reviewStatus: status, reviewComment: comment } : d
+        );
+
+        set({
+          boards: {
+            ...boards,
+            [currentModelKey]: {
+              ...board,
+              status: boardStatusFromDefects(updatedDefects),
+              defects: updatedDefects,
+            },
+          },
+        });
+      },
+
+      saveRecipe: (updated) => {
+        const { currentModelKey, recipes } = get();
+        set({
+          recipes: { ...recipes, [currentModelKey]: updated },
+        });
+      },
+
+      importBoard: (newBoard) => {
+        const { boards } = get();
+        set({
+          boards: { ...boards, [newBoard.model]: newBoard },
+          currentModelKey: newBoard.model,
+          selectedDefect: newBoard.defects[0] || null,
+          selectedComponent: newBoard.components[0] || null,
+        });
+      },
+
+      importSmartphoneBoard: (newBoard) => {
+        const { boards } = get();
+        set({
+          boards: { ...boards, [newBoard.id]: newBoard },
+          currentModelKey: newBoard.id,
+          selectedDefect: newBoard.defects[0] || null,
+          selectedComponent: newBoard.components[0] || null,
+        });
+      },
+
+      applyAutoRecipe: (newRecipe) => {
+        const { recipes } = get();
+        set({
+          recipes: { ...recipes, [newRecipe.modelName]: newRecipe },
+        });
+      },
+
+      // 판정·레시피·가져온 보드를 데모 초기 상태로 되돌린다
+      resetDemoData: () => {
+        const { currentModelKey } = get();
+        const modelKey = SAMPLE_BOARDS[currentModelKey] ? currentModelKey : 'ECU-2026-AUTO';
+        set({
+          boards: SAMPLE_BOARDS,
+          recipes: INITIAL_RECIPES,
+          currentModelKey: modelKey,
+          selectedDefect: SAMPLE_BOARDS[modelKey].defects[0] || null,
+          selectedComponent: SAMPLE_BOARDS[modelKey].components[0] || null,
+        });
+      },
+    }),
+    {
+      // 판정 결과·레시피·가져온 보드를 브라우저에 저장해 새로고침해도 유지한다.
+      // 데모 데이터 구조가 바뀌면 version을 올려 예전 저장값을 버린다.
+      name: 'aoi-pcba-demo-state',
+      version: 1,
+      partialize: (s) => ({ boards: s.boards, recipes: s.recipes }),
+      merge: (persisted, current) => {
+        const p = (persisted || {}) as Partial<InspectionState>;
+        const merged: InspectionState = { ...current, ...p };
+        const board = merged.boards[merged.currentModelKey];
+        merged.selectedDefect = board?.defects.find((d) => d.id === current.selectedDefect?.id) || board?.defects[0] || null;
+        merged.selectedComponent = board?.components[0] || null;
+        return merged;
+      },
+    },
+  ),
+);

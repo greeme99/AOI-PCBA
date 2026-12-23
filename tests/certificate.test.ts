@@ -22,3 +22,15 @@ test('모두 판정 완료된 PASS 보드는 합격', () => {
   assert.equal(c.complianceStatus, 'PASSED_CERTIFIED');
   assert.equal(c.criticalDefectLogs[1].disposition, 'REWORK DONE · 수리 완료');
 });
+
+test('수량·FPY·DPMO는 라인 실적에서, 발행번호·일시는 발행 시점에서 만든다', () => {
+  const line = { totalInspected: 1420, totalPass: 1401, totalFail: 19, fpy: 98.65, dpmO: 14.2 };
+  const c = buildCertificate(board('FAIL', ['PENDING']), template, 0.84, line, new Date('2026-12-23T23:30:00Z'));
+  assert.equal(c.totalInspected, 1420);
+  assert.equal(c.totalPassed, 1401);
+  assert.equal(c.totalFailed, 19);
+  assert.equal(c.fpyPercentage, 98.65);
+  assert.equal(c.dpmo, 14.2);
+  assert.equal(c.certificateNo, 'COA-20261224-LOT-1');
+  assert.equal(c.issueDate, '2026-12-24 08:30:00 (KST)');
+});

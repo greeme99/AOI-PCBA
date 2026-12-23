@@ -22,6 +22,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { SMTLineStatus, ThemeMode, LineOEEBreakdown, ShiftHandoverRecord, PCBBoard, InspectionRecipe } from '../../types/aoi';
+import { INITIAL_LINE_OEE } from '../../mock/pcbData';
 
 interface CentralFleetDashboardProps {
   lines: SMTLineStatus[];
@@ -50,68 +51,7 @@ export const CentralFleetDashboard: React.FC<CentralFleetDashboardProps> = ({
   const [syncSuccessToast, setSyncSuccessToast] = useState<string | null>(null);
 
   // Line OEE State
-  const [oeeData, setOeeData] = useState<Record<string, LineOEEBreakdown>>({
-    'LINE-01': {
-      lineId: 'LINE-01',
-      availabilityPct: 96.4,
-      performancePct: 94.2,
-      qualityPct: 99.2,
-      oeeTotalPct: 89.9,
-      operatingMinutes: 460,
-      plannedDowntimeMin: 20,
-      unplannedDowntimeMin: 8,
-      targetCount: 1400,
-      actualCount: 1342,
-      defectCount: 11,
-      interlockStatus: 'NORMAL',
-      currentRecipeVersion: 'v2.5.4',
-    },
-    'LINE-02': {
-      lineId: 'LINE-02',
-      availabilityPct: 98.1,
-      performancePct: 97.5,
-      qualityPct: 99.8,
-      oeeTotalPct: 95.4,
-      operatingMinutes: 472,
-      plannedDowntimeMin: 15,
-      unplannedDowntimeMin: 0,
-      targetCount: 1600,
-      actualCount: 1580,
-      defectCount: 3,
-      interlockStatus: 'NORMAL',
-      currentRecipeVersion: 'v2.5.4',
-    },
-    'LINE-03': {
-      lineId: 'LINE-03',
-      availabilityPct: 88.5,
-      performancePct: 85.0,
-      qualityPct: 96.5,
-      oeeTotalPct: 72.6,
-      operatingMinutes: 410,
-      plannedDowntimeMin: 30,
-      unplannedDowntimeMin: 25,
-      targetCount: 900,
-      actualCount: 780,
-      defectCount: 27,
-      interlockStatus: 'WARNING_PPM',
-      currentRecipeVersion: 'v2.4.9',
-    },
-    'LINE-04': {
-      lineId: 'LINE-04',
-      availabilityPct: 97.8,
-      performancePct: 95.6,
-      qualityPct: 99.8,
-      oeeTotalPct: 93.3,
-      operatingMinutes: 470,
-      plannedDowntimeMin: 10,
-      unplannedDowntimeMin: 0,
-      targetCount: 560,
-      actualCount: 548,
-      defectCount: 1,
-      interlockStatus: 'NORMAL',
-      currentRecipeVersion: 'v1.2.0',
-    },
-  });
+  const [oeeData, setOeeData] = useState<Record<string, LineOEEBreakdown>>(INITIAL_LINE_OEE);
 
   // 상단 요약은 실제 라인 목록에서 계산한다(이전에는 '3 / 3', '86.0%'로 고정되어 4번째 라인이 빠졌다).
   const runningLines = lines.filter((l) => l.status === 'RUNNING').length;

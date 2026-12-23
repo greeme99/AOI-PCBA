@@ -1,4 +1,4 @@
-import { PCBBoard, SMTLineStatus, InspectionRecipe, SPCDataPoint } from '../types/aoi';
+import { PCBBoard, SMTLineStatus, InspectionRecipe, SPCDataPoint, LineOEEBreakdown } from '../types/aoi';
 import { makeSpcSeries } from '../lib/spc';
 
 export const INITIAL_SMT_LINES: SMTLineStatus[] = [
@@ -83,7 +83,7 @@ export const INITIAL_RECIPES: Record<string, InspectionRecipe> = {
     algorithms: {
       solderBridgeThreshold: 92,
       missingPartContrast: 80,
-      tombstoneMaxAngleDeg: 12,
+      tombstoneMaxAngleDeg: 5,
       polarityMatchConfidence: 95,
       placementToleranceMm: 0.05,
       solderHeightMinUm: 75,
@@ -678,3 +678,68 @@ export const PARETO_DEFECT_DATA = [
   { defectType: 'Lifted Lead / Coplanarity', count: 5, percentage: 4.0, cumulative: 98.4 },
   { defectType: 'Missing Part', count: 2, percentage: 1.6, cumulative: 100.0 },
 ];
+
+
+// 라인별 OEE 데모 값. Fleet 화면과 사이드바가 같은 값을 쓴다.
+export const INITIAL_LINE_OEE: Record<string, LineOEEBreakdown> = {
+  'LINE-01': {
+    lineId: 'LINE-01',
+    availabilityPct: 96.4,
+    performancePct: 94.2,
+    qualityPct: 99.2,
+    oeeTotalPct: 89.9,
+    operatingMinutes: 460,
+    plannedDowntimeMin: 20,
+    unplannedDowntimeMin: 8,
+    targetCount: 1400,
+    actualCount: 1342,
+    defectCount: 11,
+    interlockStatus: 'NORMAL',
+    currentRecipeVersion: 'v2.5.4',
+  },
+  'LINE-02': {
+    lineId: 'LINE-02',
+    availabilityPct: 98.1,
+    performancePct: 97.5,
+    qualityPct: 99.8,
+    oeeTotalPct: 95.4,
+    operatingMinutes: 472,
+    plannedDowntimeMin: 15,
+    unplannedDowntimeMin: 0,
+    targetCount: 1600,
+    actualCount: 1580,
+    defectCount: 3,
+    interlockStatus: 'NORMAL',
+    currentRecipeVersion: 'v2.5.4',
+  },
+  'LINE-03': {
+    lineId: 'LINE-03',
+    availabilityPct: 88.5,
+    performancePct: 85.0,
+    qualityPct: 96.5,
+    oeeTotalPct: 72.6,
+    operatingMinutes: 410,
+    plannedDowntimeMin: 30,
+    unplannedDowntimeMin: 25,
+    targetCount: 900,
+    actualCount: 780,
+    defectCount: 27,
+    interlockStatus: 'WARNING_PPM',
+    currentRecipeVersion: 'v2.4.9',
+  },
+  'LINE-04': {
+    lineId: 'LINE-04',
+    availabilityPct: 97.8,
+    performancePct: 95.6,
+    qualityPct: 99.8,
+    oeeTotalPct: 93.3,
+    operatingMinutes: 470,
+    plannedDowntimeMin: 10,
+    unplannedDowntimeMin: 0,
+    targetCount: 560,
+    actualCount: 548,
+    defectCount: 1,
+    interlockStatus: 'NORMAL',
+    currentRecipeVersion: 'v1.2.0',
+  },
+};

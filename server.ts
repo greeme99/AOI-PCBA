@@ -177,6 +177,8 @@ app.post("/api/gemini/chat", async (req, res) => {
     const { messages, context } = req.body;
 
     const chatHistory = (messages || []).map((m: any) => `${m.role === "user" ? "User" : "AOI Assistant"}: ${m.content}`).join("\n");
+    // 이전 대화에 영어가 섞여 있어도 답은 항상 한국어로 한다
+    const KO_CHAT = "Always reply in Korean, even if the question or earlier messages are in English. " + KO_STYLE;
     const systemContext = `
 You are the AI Intelligence Engine embedded inside the AOI-PCBA (Automated Optical Inspection for Printed Circuit Board Assembly) system.
 You are an expert on:
@@ -192,18 +194,19 @@ Context of current live station:
 - Active Defect Count: ${context?.defectCount || 3}
 - Current FPY: ${context?.fpy || "98.2%"}
 
-Answer the user's question directly with concise, practical engineering expertise, clear formatting, and standard SMT terminology. ${KO_STYLE}
+Answer the user's question directly with concise, practical engineering expertise, clear formatting, and standard SMT terminology. ${KO_CHAT}
 `;
 
     const ai = getGeminiClient();
     const response = await ai.models.generateContent({
       model: GEMINI_MODEL,
-      contents: `${systemContext}\n\nConversation history:\n${chatHistory}\n\nUser: ${(messages || []).slice(-1)[0]?.content || "Help"}\nAOI Assistant:`,
+      contents: `${systemContext}\n\nConversation history:\n${chatHistory}\n\nUser: ${(messages || []).slice(-1)[0]?.content || "도움말"}\nAOI Assistant (한국어로 답변):`,
+      config: { systemInstruction: KO_CHAT },
     });
 
     res.json({
       success: true,
-      reply: response.text || "No response generated.",
+      reply: response.text || "답변을 만들지 못했습니다. 다시 질문해 주세요.",
     });
   } catch (error: any) {
     console.error("Error in AI Copilot Chat:", error);

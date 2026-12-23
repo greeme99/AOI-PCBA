@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { PCBBoard, ThemeMode } from '../../types/aoi';
 import { normalize8D, Report8DView } from '../../lib/report8d';
+import { friendlyAiError } from '../../lib/aiError';
 
 interface Report8DModalProps {
   isOpen: boolean;
@@ -64,7 +65,7 @@ export const Report8DModal: React.FC<Report8DModalProps> = ({
       }
     } catch (err: any) {
       console.error(err);
-      setAiError(err?.message || 'AI 서버 응답 없음');
+      setAiError(friendlyAiError(err));
       setReport({
         reportTitle: `8D 품질 문제 해결 보고서(예시) - ${board.model} Lot ${board.lotNumber}`,
         d1Team: [

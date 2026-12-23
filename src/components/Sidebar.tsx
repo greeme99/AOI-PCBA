@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useUIStore } from '../stores/useUIStore';
 import { useInspectionStore } from '../stores/useInspectionStore';
+import { INITIAL_LINE_OEE } from '../mock/pcbData';
 import { useModalStore } from '../stores/useModalStore';
 
 export const Sidebar: React.FC = () => {
@@ -40,6 +41,7 @@ export const Sidebar: React.FC = () => {
 
   const currentBoard = useInspectionStore((s) => s.getCurrentBoard());
   const activeLine = useInspectionStore((s) => s.getActiveLine());
+  const resetDemoData = useInspectionStore((s) => s.resetDemoData);
 
   const openModal = useModalStore((s) => s.open);
 
@@ -284,9 +286,21 @@ export const Sidebar: React.FC = () => {
           </div>
           <div className={`overflow-hidden ${textVisibilityClass}`}>
             <h4 className={`text-xs font-bold truncate ${isDark ? 'text-white' : 'text-slate-900'}`}>{activeLine.name}</h4>
-            <p className="text-[10px] text-slate-500 truncate">OEE: {((activeLine.oee || 0.85) * 100).toFixed(1)}% | {activeLine.operatorId || 'OP-209'}</p>
+            <p className="text-[10px] text-slate-500 truncate">OEE: {INITIAL_LINE_OEE[activeLine.id] ? `${INITIAL_LINE_OEE[activeLine.id].oeeTotalPct.toFixed(1)}%` : '—'} | {activeLine.operatorId || 'OP-209'}</p>
           </div>
         </div>
+        <button
+          id="btn-reset-demo"
+          onClick={() => {
+            if (window.confirm('판정 결과, 레시피 변경, 가져온 보드를 모두 처음 데모 상태로 되돌릴까요?')) resetDemoData();
+          }}
+          title="판정·레시피·가져온 보드를 데모 초기 상태로 되돌립니다"
+          className={`mt-3 w-full text-[10px] font-semibold rounded-md border px-2 py-1 transition-colors ${textVisibilityClass} ${
+            isDark ? 'border-slate-700 text-slate-400 hover:text-white hover:border-slate-500' : 'border-slate-300 text-slate-500 hover:text-slate-900'
+          }`}
+        >
+          Reset Demo Data
+        </button>
       </div>
     </aside>
   );

@@ -22,3 +22,10 @@ test('모든 판정 상태에 표시 문구가 있다', () => {
     assert.ok(REVIEW_STATUS_LABEL[s]);
   }
 });
+
+test('툼스톤 규격은 레시피 각도를 따르고, 다른 결함은 원래 규격을 쓴다', async () => {
+  const { specLabel } = await import('../src/lib/defects.ts');
+  const recipe = { algorithms: { tombstoneMaxAngleDeg: 5 } };
+  assert.equal(specLabel({ type: 'TOMBSTONE', standardLimit: 'Max Lift Angle: 12 deg' } as any, recipe), 'Max Lift Angle: 5.0 deg (레시피)');
+  assert.equal(specLabel({ type: 'SOLDER_BRIDGE', standardLimit: 'Max 0um' } as any, recipe), 'Max 0um');
+});

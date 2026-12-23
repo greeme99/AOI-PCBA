@@ -12,6 +12,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { InspectionDefect, PCBComponent, PCBBoard, AIDefectDiagnosis, IPCClass, ThemeMode } from '../../types/aoi';
+import { friendlyAiError } from '../../lib/aiError';
 
 interface AIIntelligencePanelProps {
   board: PCBBoard;
@@ -79,7 +80,7 @@ export const AIIntelligencePanel: React.FC<AIIntelligencePanelProps> = ({
       }
     } catch (err: any) {
       console.error(err);
-      setAiError(err?.message || 'AI 서버 응답 없음');
+      setAiError(friendlyAiError(err));
       // 예시 진단(AI 결과 아님): 결함의 IPC 조항과 권장 조치를 그대로 쓴다
       setDiagnosis({
         ipcVerdict: 'Defect (Reject)',
@@ -148,7 +149,7 @@ export const AIIntelligencePanel: React.FC<AIIntelligencePanelProps> = ({
         ...newMessages,
         {
           role: 'assistant',
-          content: `(AI 연결 실패: ${err?.message || '서버 응답 없음'} · 아래는 예시 답변입니다) ${board.model}의 다음 배치 전에 스텐실 개구부 Area Ratio(>= 0.66)와 마운터 노즐 진공 센서를 점검하세요.`,
+          content: `(AI 연결 실패: ${friendlyAiError(err)} · 아래는 예시 답변입니다) ${board.model}의 다음 배치 전에 스텐실 개구부 Area Ratio(>= 0.66)와 마운터 노즐 진공 센서를 점검하세요.`,
         },
       ]);
     } finally {

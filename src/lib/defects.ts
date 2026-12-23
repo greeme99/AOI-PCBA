@@ -36,3 +36,15 @@ export const REVIEW_STATUS_LABEL: Record<ReviewStatus, string> = {
   REWORK_COMPLETED: 'REWORK DONE · 수리 완료',
   SCRAPPED: 'SCRAPPED · 폐기',
 };
+
+/**
+ * 결함 카드의 규격(IPC Standard) 표기. 툼스톤 허용 각도는 레시피 값을 기준으로 삼는다.
+ * (예전에는 레시피 12°, 결함 카드 5°, 오토튠 3°로 화면마다 달랐다)
+ */
+export function specLabel(
+  d: Pick<InspectionDefect, 'type' | 'standardLimit'>,
+  recipe?: { algorithms: { tombstoneMaxAngleDeg: number } },
+): string {
+  if (d.type === 'TOMBSTONE' && recipe) return `Max Lift Angle: ${recipe.algorithms.tombstoneMaxAngleDeg.toFixed(1)} deg (레시피)`;
+  return d.standardLimit || '-';
+}

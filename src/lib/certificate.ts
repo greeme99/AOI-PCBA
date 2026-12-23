@@ -1,5 +1,5 @@
-import type { InspectionCertificate, PCBBoard } from '../types/aoi';
-import { measuredLabel, REVIEW_STATUS_LABEL } from './defects.ts';
+import type { InspectionCertificate, PCBBoard, SMTLineStatus } from '../types/aoi';
+import { measuredLabel, REVIEW_STATUS_LABEL, specLabel } from './defects.ts';
 
 const STATUS: Record<PCBBoard['status'], InspectionCertificate['complianceStatus']> = {
   PASS: 'PASSED_CERTIFIED',
@@ -11,12 +11,36 @@ const STATUS: Record<PCBBoard['status'], InspectionCertificate['complianceStatus
 /**
  * 성적서를 현재 보드 판정과 SPC Cpk로 채운다.
  * (예전에는 보드 상태와 상관없이 고정값 "합격, Cpk 1.74"를 발행함)
- * 로트 수량·솔더 샘플은 템플릿 값을 쓰고, 서명은 데모임을 밝힌다.
+ * 수량·FPY·DPMO는 라인 실적(SPC 화면과 같은 값)에서, 발행번호·일시는 발행 시점에서 만든다.
+ * 솔더 샘플은 템플릿 값을 쓰고, 서명은 데모임을 밝힌다.
  */
-export function buildCertificate(board: PCBBoard, template: InspectionCertificate, cpk: number): InspectionCertificate {
+type LineTotals = Pick<SMTLineStatus, 'totalInspected' | 'totalPass' | 'totalFail' | 'fpy' | 'dpmO'>;
+
+export function buildCertificate(
+  board: PCBBoard,
+  template: InspectionCertificate,
+  cpk: number,
+  line?: LineTotals,
+  now: Date = new Date(),
+  recipe?: { algorithms: { tombstoneMaxAngleDeg: number } },
+): InspectionCertificate {
   const open = board.defects.filter((d) => !['FALSE_CALL', 'REWORK_COMPLETED'].includes(d.reviewStatus)).length;
+  // 한국 시간으로 표기
+  const kst = new Date(now.getTime() + 9 * 3600 * 1000).toISOString();
+  const ymd = kst.slice(0, 10).replace(/-/g, '');
   return {
     ...template,
+    certificateNo: `COA-${ymd}-${board.lotNumber}`,
+    issueDate: `${kst.slice(0, 10)} ${kst.slice(11, 19)} (KST)`,
+    ...(line
+      ? {
+          totalInspected: line.totalInspected,
+          totalPassed: line.totalPass,
+          totalFailed: line.totalFail,
+          fpyPercentage: line.fpy,
+          dpmo: line.dpmO,
+        }
+      : {}),
     productModel: board.model,
     lotNumber: board.lotNumber,
     smtLine: board.smtLine,
@@ -32,7 +56,7 @@ export function buildCertificate(board: PCBBoard, template: InspectionCertificat
       refDes: d.refDes,
       defectType: d.type,
       measuredVal: measuredLabel(d),
-      specLimit: d.standardLimit || '-',
+      specLimit: specLabel(d, recipe),
       disposition: REVIEW_STATUS_LABEL[d.reviewStatus],
     })),
   };

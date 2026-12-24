@@ -1,5 +1,5 @@
-import { PCBBoard, SMTLineStatus, InspectionRecipe, SPCDataPoint, LineOEEBreakdown } from '../types/aoi';
-import { makeSpcSeries } from '../lib/spc';
+import type { PCBBoard, SMTLineStatus, InspectionRecipe, SPCDataPoint, LineOEEBreakdown } from '../types/aoi';
+import { makeSpcSeries } from '../lib/spc.ts';
 
 export const INITIAL_SMT_LINES: SMTLineStatus[] = [
   {

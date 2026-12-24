@@ -15,6 +15,11 @@ import {
   Check,
 } from 'lucide-react';
 import { ThemeMode, SMTLineStatus, PCBBoard } from '../../types/aoi';
+import { INITIAL_NOZZLES } from '../../mock/autotunePdmData';
+
+// 3.4 PdM 화면과 같은 노즐 4번 데이터를 쓴다(예전에는 여기만 94.2% 정상으로 고정돼 있었다)
+const NOZZLE_4 = INITIAL_NOZZLES.find((n) => n.nozzleId === 4);
+const NOZZLE_4_PCT = NOZZLE_4 ? (NOZZLE_4.currentVacuumKPa / NOZZLE_4.ratedVacuumKPa) * 100 : 100;
 
 interface ClosedLoopFeedbackModalProps {
   isOpen: boolean;
@@ -194,7 +199,9 @@ export const ClosedLoopFeedbackModal: React.FC<ClosedLoopFeedbackModalProps> = (
 
                   <div className={`p-2 rounded border ${isDark ? 'bg-slate-950 border-slate-800/80' : 'bg-slate-50 border-slate-200'}`}>
                     <div className={isDark ? 'text-slate-400' : 'text-slate-500'}>Feeder #18 (U1 QFN IC):</div>
-                    <div className="text-blue-400 font-bold">Nozzle #4 Vacuum: 94.2% (Normal)</div>
+                    <div className={`font-bold ${NOZZLE_4?.status === 'WARNING' ? 'text-amber-500' : 'text-blue-400'}`}>
+                      Nozzle #4 Vacuum: {NOZZLE_4_PCT.toFixed(1)}% ({NOZZLE_4?.status === 'WARNING' ? 'Warning · 3.4 PdM 확인' : 'Normal'})
+                    </div>
                   </div>
 
                   <div className={`p-2 rounded border ${isDark ? 'bg-slate-950 border-slate-800/80' : 'bg-slate-50 border-slate-200'}`}>

@@ -13,6 +13,7 @@ const AnomalyPage = lazy(() => import('../pages/AnomalyPage'));
 const AutoTunePage = lazy(() => import('../pages/AutoTunePage'));
 const PdMPage = lazy(() => import('../pages/PdMPage'));
 const EnsemblePage = lazy(() => import('../pages/EnsemblePage'));
+const PlaybookPage = lazy(() => import('../pages/PlaybookPage'));
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage'));
 
 export const router = createBrowserRouter([
@@ -26,6 +27,14 @@ export const router = createBrowserRouter([
         element: (
           <React.Suspense fallback={<div className="p-8 text-slate-500">Loading Inspection...</div>}>
             <InspectionPage />
+          </React.Suspense>
+        ),
+      },
+      {
+        path: 'playbook',
+        element: (
+          <React.Suspense fallback={<div className="p-8 text-slate-500">Loading Playbook...</div>}>
+            <PlaybookPage />
           </React.Suspense>
         ),
       },

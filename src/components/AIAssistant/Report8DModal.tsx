@@ -8,7 +8,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { PCBBoard, ThemeMode } from '../../types/aoi';
-import { normalize8D, Report8DView } from '../../lib/report8d';
+import { example8D, normalize8D, Report8DView } from '../../lib/report8d';
 import { friendlyAiError } from '../../lib/aiError';
 import { useInspectionStore } from '../../stores/useInspectionStore';
 import { SPC_SAMPLE_SERIES } from '../../mock/pcbData';
@@ -72,38 +72,8 @@ export const Report8DModal: React.FC<Report8DModalProps> = ({
     } catch (err: any) {
       console.error(err);
       setAiError(friendlyAiError(err));
-      setReport({
-        reportTitle: `8D 품질 문제 해결 보고서(예시) - ${board.model} Lot ${board.lotNumber}`,
-        d1Team: [
-          'SMT 공정 엔지니어(리더): 예시 담당자 A',
-          'AOI 품질 담당: 예시 담당자 B',
-          '생산 운영 감독: 예시 담당자 C',
-        ],
-        d2ProblemDescription: `${board.smtLine} 3D 광학 검사에서 IPC-A-610 Class 3 기준으로 결함 ${board.defects.length}건이 검출됐습니다. 수동 부품 툼스톤과 미세 피치 QFP/BGA 핀의 솔더 브리지가 포함됩니다.`,
-        d3ContainmentActions: [
-          'Lot ' + board.lotNumber + '을(를) ESD 보호 격리 구역에 보류합니다.',
-          '현 교대 조립 보드 전량에 3D X-ray(AXI) 추가 선별을 실시합니다.',
-          'SMT Line 1 스텐실 인쇄기를 멈추고 스퀴지 교정과 와이퍼 교체를 합니다.',
-        ],
-        d4RootCause5Whys: [
-          'Why 1: 솔더 브리지가 왜 생겼나? 0.4mm 피치 인접 패드 사이에 솔더 페이스트가 과다 도포됨.',
-          'Why 2: 페이스트가 왜 과다했나? 스텐실 개구부 하부에 플럭스 찌꺼기가 번짐.',
-          'Why 3: 하부 번짐이 왜 제거되지 않았나? 자동 와이핑 주기가 3회가 아닌 15회로 설정됨.',
-          'Why 4: 와이핑 주기를 왜 15회로 바꿨나? 택트 타임 병목을 줄이려고 작업자가 값을 조정함.',
-          'Why 5 (근본 원인): Line 1 인쇄기에 레시피 잠금과 변경 검증 절차가 적용되지 않았습니다.',
-        ],
-        d5CorrectiveActions: [
-          '자동 와이핑 주기 레시피 값을 비밀번호로 잠급니다(인쇄 3회마다로 고정).',
-          '사다리꼴 개구부 벽면의 나노 코팅 전주 스텐실(두께 100µm)로 교체합니다.',
-          '리플로우 4~5존 소크 구간의 보드 내 온도 편차를 5°C 이하로 재교정합니다.',
-        ],
-        d6ValidateEffectiveness:
-          '500매 시험 생산에서 솔더 브리지 0건, 공정능력 Cpk 1.67 이상을 확인합니다.',
-        d7PreventRecurrence:
-          'SMT 표준작업절차 SOP-PRN-042를 개정하고 AOI와 스텐실 인쇄기 간 레시피 값 자동 연동을 적용합니다.',
-        d8TeamRecognition:
-          '품질기술팀이 조사를 종결·검증했습니다. SMT Line 1 생산팀과 AOI 판정팀에 감사를 전합니다.',
-      });
+      // 예시 보고서도 지금 보드의 라인·결함으로 만든다
+      setReport(example8D(board, line?.name ?? board.smtLine));
     } finally {
       setLoading(false);
     }

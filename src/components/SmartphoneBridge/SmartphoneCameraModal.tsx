@@ -177,10 +177,10 @@ export const SmartphoneCameraModal: React.FC<SmartphoneCameraModalProps> = ({
             type: 'TOMBSTONE',
             severity: 'CRITICAL',
             title: 'C14 SMT Tombstone (Component Lifting)',
-            description: '단자 2가 완전히 떨어졌고 젖음각 104°로 IPC-A-610G Class 3 한도를 넘습니다.',
+            description: '(데모 예시 결과) 단자 2가 18.5° 들렸습니다. 실제 사진을 분석한 결과가 아닙니다.',
             reviewStatus: 'PENDING',
             ipcClause: 'IPC-A-610G 8.3.2.9',
-            standardLimit: 'Max coplanarity offset 50um (Measured: 95um)',
+            standardLimit: 'Max Lift Angle: 5.0 deg (Measured: 18.5 deg)',
             measuredSolderHeight: 45,
             measuredOffset: { x: 0.42, y: -0.15, theta: 18.5 },
             suggestedAction: '마운터 Pick & Place 진공 프로파일을 조정하고 솔더 페이스트 도포량을 점검하세요.',
@@ -193,7 +193,7 @@ export const SmartphoneCameraModal: React.FC<SmartphoneCameraModalProps> = ({
             type: 'SOLDER_BRIDGE',
             severity: 'MAJOR',
             title: 'R21 Pad 1-2 Solder Bridging',
-            description: '솔더가 과다하게 쌓여 인접 부품 핀 사이가 단락됐습니다.',
+            description: '(데모 예시 결과) 솔더가 과다하게 쌓여 패드 사이가 단락됐습니다. 실제 사진을 분석한 결과가 아닙니다.',
             reviewStatus: 'PENDING',
             ipcClause: 'IPC-A-610G 8.3.1',
             standardLimit: '서로 다른 도체 패드 간 브리지 불허',
@@ -524,7 +524,7 @@ export const SmartphoneCameraModal: React.FC<SmartphoneCameraModalProps> = ({
                   {/* Detected Defects List */}
                   <div className="space-y-2">
                     <div className={`text-[10px] uppercase font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                      Identified Anomalies ({detectedDefects.length})
+                      Identified Anomalies ({detectedDefects.length}) · 데모 예시
                     </div>
 
                     {isAnalyzing ? (

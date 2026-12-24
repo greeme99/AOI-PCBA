@@ -4,6 +4,7 @@ import { createServer as createViteServer } from "vite";
 import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
 import { trainMetrics, type LearningMetrics } from "./src/lib/learning";
+import { DISPOSITIONS, DEFECT_TYPES, sanitizeRestore } from "./src/lib/learningSnapshot";
 
 dotenv.config();
 
@@ -225,12 +226,7 @@ Answer the user's question directly with concise, practical engineering expertis
 // Defect Learning DB & Active Learning Store
 // ==========================================
 // 판정 값은 화면의 판정 상태와 같다. 이 밖의 값은 받지 않는다(입력 검증).
-const DISPOSITIONS = ["CONFIRMED_DEFECT", "FALSE_CALL", "REWORK_SENT", "REWORK_COMPLETED", "SCRAPPED"] as const;
 type Disposition = (typeof DISPOSITIONS)[number];
-const DEFECT_TYPES = [
-  "SOLDER_BRIDGE", "MISSING_COMPONENT", "TOMBSTONE", "POLARITY_REVERSED", "MISALIGNED", "INSUFFICIENT_SOLDER",
-  "EXCESS_SOLDER", "LIFTED_LEAD", "OCV_ERROR", "SOLDER_BALL", "FOREIGN_OBJECT",
-];
 
 interface DefectDBRecord {
   id: string;
@@ -382,6 +378,12 @@ let modelMetrics = {
   ],
 };
 
+// 서버가 다시 시작된 직후(씨앗 기록 + 처음 지표)인지. 이때만 브라우저 저장본으로 되살릴 수 있다.
+const SEED_IDS = new Set(defectLearningDB.map((r) => r.id));
+const INITIAL_VERSION = modelMetrics.currentModelVersion;
+const isInitialState = () =>
+  modelMetrics.currentModelVersion === INITIAL_VERSION && defectLearningDB.every((r) => SEED_IDS.has(r.id));
+
 // 1. Record new defect into Learning DB automatically
 app.post("/api/defect-db/record", (req, res) => {
   try {
@@ -470,8 +472,21 @@ app.get("/api/defect-db/list", (req, res) => {
     success: true,
     records: filtered,
     totalRecords: defectLearningDB.length,
+    isInitial: isInitialState(),
     metrics: modelMetrics,
   });
+});
+
+// 2-1. 서버 재시작으로 비워진 학습 DB를 브라우저 저장본으로 되살린다(처음 상태일 때만).
+app.post("/api/defect-db/restore", (req, res) => {
+  if (!isInitialState()) {
+    return res.status(409).json({ success: false, error: "서버에 이미 새 기록이 있어 되살리지 않았습니다." });
+  }
+  const result = sanitizeRestore(req.body);
+  if ("error" in result) return res.status(400).json({ success: false, error: result.error });
+  defectLearningDB.splice(0, defectLearningDB.length, ...(result.records as unknown as DefectDBRecord[]));
+  modelMetrics = { ...modelMetrics, ...result.metrics, totalSamplesTrained: defectLearningDB.length, lastDelta: undefined };
+  res.json({ success: true, message: `학습 DB ${defectLearningDB.length}건을 되살렸습니다.`, totalRecords: defectLearningDB.length, metrics: modelMetrics });
 });
 
 // 3. Trigger Active Learning Re-Training and Detection Power Optimization

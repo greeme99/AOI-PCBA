@@ -366,7 +366,7 @@ export const PLAYBOOKS: Playbook[] = [
             id: 'PB2-03',
             question: '광택 부품 반사로 오검출이 난다. 조명 앙상블 보정으로 줄어드나?',
             coverage: 'partial',
-            coverageNote: '1-Click 자동 보정 결과는 고정 데모 값이며, 골든 샘플 수나 조명 가중치에 따라 달라지지 않습니다.',
+            coverageNote: '자동 보정 결과는 골든 보드 수·평균 SNR·편광 필터로 계산하는 데모 모델입니다. 실제 카메라 영상은 쓰지 않습니다.',
             path: [{ label: '3.6 앙상블', route: '/analytics/ensemble' }],
             setup: '골든 보드 5장이 앙상블에 들어 있고, 지금 보정 상태는 난반사 억제 88.4%입니다.',
             steps: [

@@ -16,7 +16,7 @@ import {
   SAMPLE_BOARDS,
   INITIAL_RECIPES,
 } from '../mock/pcbData';
-import { boardStatusFromDefects, syncBoardStatuses } from '../lib/boards';
+import { boardStatusFromDefects, completeScan, syncBoardStatuses } from '../lib/boards';
 import { learningMetrics } from '../lib/defects';
 
 interface InspectionState {
@@ -162,7 +162,13 @@ export const useInspectionStore = create<InspectionState>()(
           set({ scanProgress: progress });
           if (progress >= 100) {
             clearInterval(interval);
-            set({ isScanning: false });
+            // 데모: 결함 목록은 저장된 결과 그대로, 검사 시각만 새로 찍는다
+            const { boards, currentModelKey } = get();
+            const board = boards[currentModelKey];
+            set({
+              isScanning: false,
+              ...(board ? { boards: { ...boards, [currentModelKey]: completeScan(board, new Date().toLocaleTimeString()) } } : {}),
+            });
           }
         }, 45);
       },

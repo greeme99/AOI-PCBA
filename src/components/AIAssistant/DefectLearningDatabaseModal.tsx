@@ -431,7 +431,7 @@ export const DefectLearningDatabaseModal: React.FC<DefectLearningDatabaseModalPr
                           isDark ? 'border-slate-800 text-slate-400' : 'border-slate-100 text-slate-500'
                         }`}>
                           <div className="flex items-center space-x-2 font-mono">
-                            <span>신뢰도: {(rec.aiConfidenceBefore * 100).toFixed(0)}% → {(rec.aiConfidenceAfter * 100).toFixed(0)}%</span>
+                            <span>신뢰도: {(rec.aiConfidenceBefore * 100).toFixed(1)}% → {(rec.aiConfidenceAfter * 100).toFixed(1)}%</span>
                             <span>•</span>
                             <span>{rec.opticalLighting}</span>
                           </div>

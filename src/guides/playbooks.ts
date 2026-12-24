@@ -444,7 +444,7 @@ export const PLAYBOOKS: Playbook[] = [
             setup: '4개 라인이 모두 가동 중입니다. Line 3(전력·인버터)는 PPM 경고 상태이고 레시피가 v2.4.9입니다.',
             steps: [
               '라인별 OEE에서 가동률·성능·양품률과 결함 수를 비교합니다.',
-              'Line 3의 관제 라인 전환을 누르고, 상단 PCB가 PWR-INV-V2로 바뀌는지 봅니다.',
+              'Line 3의 관제 라인 전환을 누르고, 상단 칩의 PCB가 PWR-INV-V2로 바뀌는지 봅니다.',
               '레시피 일괄 배포 탭에서 배포 모델을 PWR-INV-V2로 고르고, 대상이 Line 3 하나만 선택되는지 봅니다.',
             ],
             figures: { fleetOee: '87.8', line3Oee: '72.6', line3A: '88.5', line3P: '85.0', line3Q: '96.5', line3Defects: '27', targets: 'LINE-03' },

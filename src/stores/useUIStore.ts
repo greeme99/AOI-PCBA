@@ -13,9 +13,6 @@ interface UIState {
   wsStatus: 'connected' | 'disconnected';
   isAiPanelOpen: boolean;
 
-  // --- Computed helper ---
-  get isDark(): boolean;
-
   // --- Actions ---
   toggleTheme: () => void;
   setThemeMode: (mode: ThemeMode) => void;
@@ -28,8 +25,10 @@ interface UIState {
 }
 
 export const useUIStore = create<UIState>()(
+  // 상태 객체에 getter(get isDark)를 두면 새로고침 때 저장값 복원이 조용히 실패했다
+  // (persist가 초기 상태를 펼칠 때 getter가 아직 없는 get()을 부른다). 그래서 getter를 두지 않는다.
   persist(
-    (set, get) => ({
+    (set) => ({
       // Persisted defaults
       themeMode: (() => {
         // Initial theme detection (only runs once at store creation)
@@ -47,11 +46,6 @@ export const useUIStore = create<UIState>()(
       mobileInspectionTab: 'canvas',
       wsStatus: 'disconnected',
       isAiPanelOpen: false,
-
-      // Computed
-      get isDark() {
-        return get().themeMode === 'dark';
-      },
 
       // Actions
       toggleTheme: () =>

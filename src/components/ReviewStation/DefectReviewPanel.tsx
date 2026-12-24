@@ -219,7 +219,17 @@ export const DefectReviewPanel: React.FC<DefectReviewPanelProps> = ({
             )}
 
             {/* Defect Cards List */}
-            {board.defects.length === 0 ? (
+            {board.defects.length === 0 && board.status === 'INSPECTING' ? (
+              <div className="h-48 flex flex-col items-center justify-center space-y-2 text-center">
+                <Clock className="w-8 h-8 text-slate-400" />
+                <div className={`text-sm font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                  Not Inspected Yet
+                </div>
+                <p className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+                  아직 검사하지 않은 보드입니다. 검사 후 결함이 여기에 표시됩니다.
+                </p>
+              </div>
+            ) : board.defects.length === 0 ? (
               <div className="h-48 flex flex-col items-center justify-center space-y-2 text-center">
                 <CheckCircle className="w-8 h-8 text-emerald-500" />
                 <div className={`text-sm font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>

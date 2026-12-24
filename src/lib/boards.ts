@@ -42,6 +42,8 @@ export function mesEntryFromBoard(board: PCBBoard): MESEntryFromBoard | null {
   if (board.status === 'INSPECTING') return null;
   const open = board.defects.filter((d) => d.reviewStatus !== 'FALSE_CALL');
   const reviewed = board.defects.some((d) => d.reviewStatus !== 'PENDING');
+  // 보드에 처음 들어 있던 status가 아니라 지금 판정 결과로 상태를 정한다
+  const status = boardStatusFromDefects(board.defects);
   return {
     serialNumber: board.barcode,
     lotNumber: board.lotNumber,
@@ -49,7 +51,7 @@ export function mesEntryFromBoard(board: PCBBoard): MESEntryFromBoard | null {
     model: board.model,
     side: board.side,
     timestamp: board.inspectionTimestamp,
-    status: board.status === 'PASS' ? 'PASS' : board.status === 'WARNING' ? 'REWORK' : 'FAIL',
+    status: status === 'PASS' ? 'PASS' : status === 'WARNING' ? 'REWORK' : 'FAIL',
     defectCount: open.length,
     tactTimeSec: board.tactTimeSec,
     operatorId: reviewed ? 'OP-209' : 'AUTO-AOI-01',

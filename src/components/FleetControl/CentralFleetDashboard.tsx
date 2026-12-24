@@ -429,7 +429,7 @@ export const CentralFleetDashboard: React.FC<CentralFleetDashboardProps> = ({
                       isDark ? 'bg-slate-900 border-slate-700 text-slate-200' : 'bg-slate-50 border-slate-300 text-slate-800'
                     }`}
                   >
-                    {Object.values(recipes).map((r) => (
+                    {Object.keys(recipes).map((k) => recipes[k]).map((r) => (
                       <option key={r.modelName} value={r.modelName}>
                         {r.modelName} ({r.version} · {r.ipcClass.split(' (')[0]})
                       </option>

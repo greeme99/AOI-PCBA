@@ -325,6 +325,12 @@ test('PB2-03 자동 보정 결과는 골든 보드 수·SNR로 계산된다', ()
   assert.ok(fewer.confidenceCoverage < after.confidenceCoverage);
   const noPol = autoCalibrate({ ...st, lightingConfig: { ...st.lightingConfig, polarizationFilter: false } });
   assert.ok(noPol.glareArtifactReductionPct < after.glareArtifactReductionPct);
+  // 골든 보드를 늘리면 포괄률이 계속 오르되 상한(99.99)에 바로 붙지 않는다
+  const extra = [6, 7, 8, 9, 10].map((i) => goldenSampleFromBoard('ECU-2026-SN88914-B02', i, 't'));
+  const six = autoCalibrate({ ...st, samples: [...st.samples, extra[0]] });
+  const ten = autoCalibrate({ ...st, samples: [...st.samples, ...extra] });
+  assert.ok(six.confidenceCoverage > after.confidenceCoverage && six.confidenceCoverage < 99.99, String(six.confidenceCoverage));
+  assert.ok(ten.confidenceCoverage > six.confidenceCoverage, String(ten.confidenceCoverage));
   // 골든 보드 등록 값은 같은 보드·순번이면 같다
   const a = goldenSampleFromBoard('ECU-2026-SN88914-B02', 6, 't');
   assert.deepEqual(a, goldenSampleFromBoard('ECU-2026-SN88914-B02', 6, 't'));

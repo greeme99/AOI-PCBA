@@ -26,7 +26,7 @@ export function meanSnr(samples: GoldenSampleBoardRecord[]): number {
  * 자동 보정 결과를 계산한다(예전엔 골든 보드 수와 상관없이 고정값 92.1 / 48.5 / 99.94).
  * - 난반사 억제: 반사 억제 설정, 편광 필터, 골든 보드 수(최대 10장)
  * - 엣지 이득: 사광(oblique) 가중치, 평균 SNR, 골든 보드 수
- * - 포괄률: 골든 보드 수와 평균 SNR
+ * - 포괄률: 골든 보드 수와 평균 SNR (보드가 늘수록 99.99%에 다가감)
  */
 export function autoCalibrate(state: EnsembleCalibrationState): EnsembleCalibrationState {
   const n = Math.min(activeSamples(state.samples).length, 10);
@@ -34,7 +34,8 @@ export function autoCalibrate(state: EnsembleCalibrationState): EnsembleCalibrat
   const light = { ...state.lightingConfig, ...CALIBRATED_LIGHTING };
   const glare = 60 + 0.3 * light.antiGlareSuppressionPct + (light.polarizationFilter ? 3 : 0) + 0.3 * n;
   const edge = 20 + 0.3 * light.obliqueQuadWeight + 0.5 * snrGain + 0.7 * n;
-  const coverage = Math.min(99.99, 99.5 + 0.08 * n + 0.005 * snrGain);
+  // 골든 보드가 늘수록 99.99에 다가가되 바로 붙지 않게(보드 5장·SNR 48 dB → 99.94)
+  const coverage = 99.99 - (0.3 / (n + 1)) * (8 / Math.max(1, snrGain));
   return {
     ...state,
     lightingConfig: light,

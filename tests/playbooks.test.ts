@@ -7,7 +7,7 @@ import { INITIAL_AUTOTUNE_RUNS, INITIAL_NOZZLES } from '../src/mock/autotunePdmD
 import { capability, seriesCapability, SPEC_LIMITS, controlLimits } from '../src/lib/spc.ts';
 import { measuredLabel, specLabel } from '../src/lib/defects.ts';
 import { buildCertificate } from '../src/lib/certificate.ts';
-import { boardStatusFromDefects, mesEntryFromBoard } from '../src/lib/boards.ts';
+import { boardStatusFromDefects, mesEntryFromBoard, syncBoardStatuses } from '../src/lib/boards.ts';
 import { parseCentroidCsv, SAMPLE_CENTROID_CSV } from '../src/lib/cadImport.ts';
 import { buildAutoTeachRecipe, recipeChanges } from '../src/lib/autoTeach.ts';
 import { anomaliesForBoard, anomaliesAbove, goldenSimilarity } from '../src/lib/anomaly.ts';
@@ -274,7 +274,6 @@ test('PB2-07 MES 맨 위 줄은 지금 보드다', () => {
   assert.equal(mesEntryFromBoard({ ...ecu, status: 'INSPECTING' }), null);
   // 상태는 보드에 고정된 값이 아니라 판정 결과로 정한다(미판정이 남으면 FAIL)
   const iotBoard = SAMPLE_BOARDS['IOT-5G-COMM'];
-  assert.equal(iotBoard.status, 'WARNING');
   assert.equal(mesEntryFromBoard(iotBoard)!.status, 'FAIL');
   const rw = { ...iotBoard, defects: iotBoard.defects.map((d) => ({ ...d, reviewStatus: 'REWORK_SENT' as const })) };
   assert.equal(mesEntryFromBoard(rw)!.status, 'REWORK');
@@ -294,4 +293,19 @@ test('PB2-08 재학습은 새 샘플이 있을 때만 지표를 바꾼다', () =
   assert.equal(again.detectionRate, once.detectionRate);
   assert.equal(again.falseCallRate, once.falseCallRate);
   assert.equal(again.currentModelVersion, once.currentModelVersion);
+});
+
+test('데모 보드 상태는 판정 결과와 같다(상단 배지·성적서·MES가 같은 값을 쓴다)', () => {
+  for (const [key, b] of Object.entries(SAMPLE_BOARDS)) {
+    assert.equal(b.status, boardStatusFromDefects(b.defects), key);
+  }
+  assert.equal(SAMPLE_BOARDS['IOT-5G-COMM'].status, 'FAIL');
+  // 예전에 저장된 상태(IOT WARNING)는 판정 결과로 다시 맞추고, 검사 전 보드는 그대로 둔다
+  const saved = {
+    iot: { ...SAMPLE_BOARDS['IOT-5G-COMM'], status: 'WARNING' as const },
+    imp: { ...SAMPLE_BOARDS['PWR-INV-V2'], status: 'INSPECTING' as const, defects: [] },
+  };
+  const fixed = syncBoardStatuses(saved);
+  assert.equal(fixed.iot.status, 'FAIL');
+  assert.equal(fixed.imp.status, 'INSPECTING');
 });

@@ -477,7 +477,7 @@ export const SAMPLE_BOARDS: Record<string, PCBBoard> = {
     smtLine: 'LINE-02',
     side: 'TOP',
     dimensions: { widthMm: 80, heightMm: 60 },
-    status: 'WARNING',
+    status: 'FAIL',
     tactTimeSec: 5.82,
     inspectionTimestamp: new Date().toLocaleTimeString(),
     fpyAtInspection: 97.40,

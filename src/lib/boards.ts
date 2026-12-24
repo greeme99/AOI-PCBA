@@ -13,6 +13,19 @@ export function boardStatusFromDefects(defects: Pick<InspectionDefect, 'reviewSt
 }
 
 /**
+ * 저장된 보드들의 status를 판정 결과에 맞춘다. 검사 전(INSPECTING) 보드는 그대로 둔다.
+ * (예전 데모 데이터는 IOT 보드가 미판정인데 WARNING이라 상단 배지가 REWORK PENDING으로 나왔다.)
+ */
+export function syncBoardStatuses<T extends Pick<PCBBoard, 'status' | 'defects'>>(boards: Record<string, T>): Record<string, T> {
+  const out: Record<string, T> = {};
+  for (const key of Object.keys(boards)) {
+    const b = boards[key];
+    out[key] = b.status === 'INSPECTING' ? b : { ...b, status: boardStatusFromDefects(b.defects) };
+  }
+  return out;
+}
+
+/**
  * 상단 PCB 선택 목록. 스토어에 실제로 있는 보드만 보여 준다.
  * (가져온 보드·스마트폰 촬영 보드는 키가 모델명과 다를 수 있어 키를 값으로 쓴다.)
  */

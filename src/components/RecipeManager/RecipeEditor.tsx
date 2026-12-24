@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Sliders,
   Sun,
@@ -27,6 +27,11 @@ export const RecipeEditor: React.FC<RecipeEditorProps> = ({
 }) => {
   const [currentRecipe, setCurrentRecipe] = useState<InspectionRecipe>(recipe);
   const [isSaved, setIsSaved] = useState(false);
+  // 밖에서 레시피가 바뀌면(데모 초기화, 오토티칭 배포, 보드 전환) 편집 중인 값을 새 레시피로 맞춘다.
+  // 이전에는 Reset Demo Data 후에도 새로고침 전까지 예전 값이 남았다.
+  useEffect(() => {
+    setCurrentRecipe(recipe);
+  }, [recipe]);
   const isDark = themeMode === 'dark';
 
   const handleLightingChange = (channel: keyof InspectionRecipe['lightingPreset'], val: number) => {

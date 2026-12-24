@@ -17,6 +17,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { PCBBoard, ThemeMode, AnomalyRegion, GoldenDiffResult, DefectSeverity } from '../../types/aoi';
+import { anomaliesForBoard, goldenSimilarity } from '../../lib/anomaly';
 
 interface GoldenMasterDiffViewerProps {
   currentBoard: PCBBoard;
@@ -46,60 +47,8 @@ export const GoldenMasterDiffViewer: React.FC<GoldenMasterDiffViewerProps> = ({
   const [zoomLevel, setZoomLevel] = useState<number>(1.0);
 
   // Mock Anomaly Regions for the Current Board
-  const rawAnomalyList: AnomalyRegion[] = useMemo(() => [
-    {
-      id: 'anom-1',
-      x: 320,
-      y: 190,
-      width: 45,
-      height: 38,
-      anomalyScore: 84.5,
-      category: 'FLUX_RESIDUE',
-      severity: 'MAJOR',
-      description: '리플로우 후 U1 근방 투명 플럭스 잔여물(Flux Splatter) 반사 이상 포착',
-      pixelDifferencePct: 42.8,
-      suggestedAction: '초음파 세척기 노즐 압력 15% 상향 및 플럭스 도포량 10% 감축',
-    },
-    {
-      id: 'anom-2',
-      x: 480,
-      y: 110,
-      width: 55,
-      height: 25,
-      anomalyScore: 68.2,
-      category: 'PCB_SCRATCH',
-      severity: 'CRITICAL',
-      description: 'C14 패드 인근 솔더마스크 미세 스크래치 (동박 노출 위험 4.5µm)',
-      pixelDifferencePct: 34.1,
-      suggestedAction: '매거진 로더 핸들러 진공 픽업 핑거 표면 테프론 패드 교체',
-    },
-    {
-      id: 'anom-3',
-      x: 180,
-      y: 280,
-      width: 32,
-      height: 32,
-      anomalyScore: 52.0,
-      category: 'SOLDER_SPLATTER',
-      severity: 'MINOR',
-      description: 'R4 저항 인근 직경 0.12mm 미세 솔더 비산 볼(Solder Ball Spatter)',
-      pixelDifferencePct: 22.4,
-      suggestedAction: '질소 리플로우 2차 프리히트 승온 속도 1.2℃/s로 완만 조정',
-    },
-    {
-      id: 'anom-4',
-      x: 520,
-      y: 310,
-      width: 40,
-      height: 40,
-      anomalyScore: 38.6,
-      category: 'FOREIGN_OBJECT',
-      severity: 'MINOR',
-      description: '실크스크린 영역 무기질 섬유 보풀(FOD) 잔류',
-      pixelDifferencePct: 18.9,
-      suggestedAction: '크린룸 이오나이저 에어 블로우 노즐 청소',
-    },
-  ], []);
+  // 이상 영역은 보드마다 다르다(이전에는 어떤 보드를 골라도 ECU의 4건이 나왔다).
+  const rawAnomalyList: AnomalyRegion[] = useMemo(() => anomaliesForBoard(currentBoard.model), [currentBoard.model]);
 
   // Filtered by Cutoff Score
   const activeAnomalies = useMemo(() => {
@@ -109,10 +58,7 @@ export const GoldenMasterDiffViewer: React.FC<GoldenMasterDiffViewerProps> = ({
   const selectedAnomaly = activeAnomalies.find((a) => a.id === selectedAnomalyId) || activeAnomalies[0];
 
   // Overall Match Similarity
-  const overallSimilarity = useMemo(() => {
-    const penalty = activeAnomalies.reduce((sum, a) => sum + (a.anomalyScore * 0.04), 0);
-    return Math.max(88, Number((99.6 - penalty).toFixed(1)));
-  }, [activeAnomalies]);
+  const overallSimilarity = useMemo(() => goldenSimilarity(activeAnomalies), [activeAnomalies]);
 
   // Color map gradient mapping
   const getColormapGradient = () => {
@@ -229,7 +175,7 @@ export const GoldenMasterDiffViewer: React.FC<GoldenMasterDiffViewerProps> = ({
               <strong className="text-cyan-400">{currentBoard.model}</strong>
               <span className="text-slate-600">|</span>
               <span className="text-slate-400">골든 레퍼런스:</span>
-              <strong className="text-emerald-400">MASTER-REF-01</strong>
+              <strong className="text-emerald-400">{currentBoard.model}-REF-01</strong>
             </div>
 
             <div className="px-3 py-1.5 rounded-lg bg-slate-900/90 border border-slate-700 text-white text-xs font-mono flex items-center space-x-2 backdrop-blur-md">

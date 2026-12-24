@@ -30,6 +30,7 @@ export const GlobalModals: React.FC = () => {
   const importBoard = useInspectionStore((s) => s.importBoard);
   const importSmartphoneBoard = useInspectionStore((s) => s.importSmartphoneBoard);
   const applyAutoRecipe = useInspectionStore((s) => s.applyAutoRecipe);
+  const currentRecipe = useInspectionStore((s) => s.recipes[s.currentModelKey]);
   const updateDefectStatus = useInspectionStore((s) => s.updateDefectStatus);
   const learningSyncToast = useInspectionStore((s) => s.learningSyncToast);
 
@@ -91,6 +92,7 @@ export const GlobalModals: React.FC = () => {
         onClose={closeModal}
         currentBoard={currentBoard}
         onApplyRecipe={applyAutoRecipe}
+        currentRecipe={currentRecipe}
         themeMode={themeMode}
       />
 

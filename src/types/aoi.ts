@@ -312,6 +312,8 @@ export interface ActiveLearningStats {
   detectionRate: number;
   falseCallRate: number;
   escapeRatePpm: number;
+  /** 직전 재학습에서 바뀐 양. 새 샘플이 없었으면 모두 0 */
+  lastDelta?: { detectionRate: number; falseCallRate: number; escapeRatePpm: number };
   lastTrainedAt: string;
   weightsOptimized: Array<{
     parameter: string;

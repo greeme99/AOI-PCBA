@@ -114,7 +114,7 @@ export const LiveInspectionLine: React.FC = () => {
                   : 'text-amber-500'
               }`}
             >
-              {currentBoard.status === 'PASS' ? 'BOARD PASS' : currentBoard.status === 'FAIL' ? 'DEFECT FOUND' : 'REWORK PENDING'}
+              {currentBoard.status === 'PASS' ? 'BOARD PASS' : currentBoard.status === 'FAIL' ? 'DEFECT FOUND' : currentBoard.status === 'INSPECTING' ? 'NOT INSPECTED' : 'REWORK PENDING'}
             </span>
           </div>
 

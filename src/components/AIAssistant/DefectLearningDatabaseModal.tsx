@@ -105,6 +105,10 @@ export const DefectLearningDatabaseModal: React.FC<DefectLearningDatabaseModalPr
       if (data.success) {
         setMetrics(data.metrics);
         await fetchRecords();
+        const d = data.metrics?.lastDelta;
+        if (d && d.detectionRate === 0 && d.falseCallRate === 0 && d.escapeRatePpm === 0) {
+          window.alert(data.message || '학습할 새 샘플이 없어 모델을 바꾸지 않았습니다.');
+        }
       }
     } catch (err) {
       console.error('Failed to trigger training:', err);
@@ -210,9 +214,12 @@ export const DefectLearningDatabaseModal: React.FC<DefectLearningDatabaseModalPr
             <span className="text-[10px] text-slate-400 block font-semibold">결함 검출 정확도 (Recall)</span>
             <div className="flex items-baseline space-x-1.5 mt-0.5">
               <span className="text-base font-extrabold text-emerald-400">{metrics?.detectionRate || 99.42}%</span>
-              <span className="text-[10px] text-emerald-500 font-bold flex items-center">
-                <ArrowUpRight className="w-3 h-3" /> +0.08%
-              </span>
+              {/* 직전 재학습에서 바뀐 양. 재학습 전이거나 새 샘플이 없었으면 표시하지 않는다(이전에는 +0.08% 고정) */}
+              {metrics?.lastDelta && metrics.lastDelta.detectionRate !== 0 && (
+                <span className="text-[10px] text-emerald-500 font-bold flex items-center">
+                  <ArrowUpRight className="w-3 h-3" /> +{metrics.lastDelta.detectionRate.toFixed(2)}%
+                </span>
+              )}
             </div>
           </div>
 
@@ -220,7 +227,9 @@ export const DefectLearningDatabaseModal: React.FC<DefectLearningDatabaseModalPr
             <span className="text-[10px] text-slate-400 block font-semibold">가성 불량률 (False Alarm)</span>
             <div className="flex items-baseline space-x-1.5 mt-0.5">
               <span className="text-base font-extrabold text-amber-400">{metrics?.falseCallRate || 0.38}%</span>
-              <span className="text-[10px] text-emerald-400 font-semibold">↓ -0.15% 개선</span>
+              {metrics?.lastDelta && metrics.lastDelta.falseCallRate !== 0 && (
+                <span className="text-[10px] text-emerald-400 font-semibold">↓ {metrics.lastDelta.falseCallRate.toFixed(2)}% 개선</span>
+              )}
             </div>
           </div>
 
@@ -328,6 +337,9 @@ export const DefectLearningDatabaseModal: React.FC<DefectLearningDatabaseModalPr
                   <option value="INSUFFICIENT_SOLDER">납량 부족 (Insufficient)</option>
                   <option value="MISSING_COMPONENT">부품 미삽 (Missing)</option>
                   <option value="POLARITY_REVERSED">극성 역삽 (Polarity)</option>
+                  <option value="LIFTED_LEAD">리드 들림 (Lifted Lead)</option>
+                  <option value="SOLDER_BALL">솔더볼 (Solder Ball)</option>
+                  <option value="MISALIGNED">위치 틀어짐 (Shift)</option>
                 </select>
               </div>
 

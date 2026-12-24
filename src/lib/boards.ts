@@ -19,3 +19,40 @@ export function boardStatusFromDefects(defects: Pick<InspectionDefect, 'reviewSt
 export function boardOptions(boards: Record<string, Pick<PCBBoard, 'model'>>): { value: string; label: string }[] {
   return Object.entries(boards).map(([value, b]) => ({ value, label: b.model === value ? value : `${b.model} (${value})` }));
 }
+
+export interface MESEntryFromBoard {
+  serialNumber: string;
+  lotNumber: string;
+  smtLine: string;
+  model: string;
+  side: 'TOP' | 'BOTTOM';
+  timestamp: string;
+  status: 'PASS' | 'FAIL' | 'REWORK';
+  defectCount: number;
+  tactTimeSec: number;
+  operatorId: string;
+  ipcClass: string;
+}
+
+/**
+ * 지금 보고 있는 보드를 MES 이력 한 줄로 만든다(이전에는 MES 탭이 보드와 무관한 고정 로그 5건만 보여 줬다).
+ * 불러온 뒤 아직 검사 전인 보드는 이력이 없으므로 null.
+ */
+export function mesEntryFromBoard(board: PCBBoard): MESEntryFromBoard | null {
+  if (board.status === 'INSPECTING') return null;
+  const open = board.defects.filter((d) => d.reviewStatus !== 'FALSE_CALL');
+  const reviewed = board.defects.some((d) => d.reviewStatus !== 'PENDING');
+  return {
+    serialNumber: board.barcode,
+    lotNumber: board.lotNumber,
+    smtLine: board.smtLine,
+    model: board.model,
+    side: board.side,
+    timestamp: board.inspectionTimestamp,
+    status: board.status === 'PASS' ? 'PASS' : board.status === 'WARNING' ? 'REWORK' : 'FAIL',
+    defectCount: open.length,
+    tactTimeSec: board.tactTimeSec,
+    operatorId: reviewed ? 'OP-209' : 'AUTO-AOI-01',
+    ipcClass: 'Class 3',
+  };
+}

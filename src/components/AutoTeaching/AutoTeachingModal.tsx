@@ -23,12 +23,15 @@ import {
   InspectionRecipe,
   ThemeMode,
 } from '../../types/aoi';
+import { buildAutoTeachRecipe, packageBreakdown, recipeChanges } from '../../lib/autoTeach';
 
 interface AutoTeachingModalProps {
   isOpen: boolean;
   onClose: () => void;
   currentBoard: PCBBoard;
   onApplyRecipe: (recipe: InspectionRecipe) => void;
+  /** 지금 쓰는 레시피. 배포 전에 바뀌는 값을 보여 준다 */
+  currentRecipe?: InspectionRecipe;
   themeMode?: ThemeMode;
 }
 
@@ -107,6 +110,7 @@ export const AutoTeachingModal: React.FC<AutoTeachingModalProps> = ({
   onClose,
   currentBoard,
   onApplyRecipe,
+  currentRecipe,
   themeMode = 'dark',
 }) => {
   const [activeStep, setActiveStep] = useState<number>(1);
@@ -150,30 +154,20 @@ export const AutoTeachingModal: React.FC<AutoTeachingModalProps> = ({
   };
 
   // Generate & Deploy Auto-Calibrated Recipe
-  const handleDeployGeneratedRecipe = () => {
-    const generatedRecipe: InspectionRecipe = {
-      id: 'RECIPE-AUTO-' + currentBoard.model,
-      modelName: currentBoard.model,
-      version: 'v2.4-AUTOTEACH',
-      ipcClass: 'Class 3 (High Reliability / Automotive)',
-      lightingPreset: {
-        topCoaxial: 85,
-        highRed: 75,
-        midGreen: 60,
-        lowBlue: 50,
-      },
-      algorithms: {
-        solderBridgeThreshold: autoSigmaTolerance === '6_SIGMA' ? 88 : 80,
-        missingPartContrast: 65,
-        tombstoneMaxAngleDeg: 5,
-        polarityMatchConfidence: 94,
-        placementToleranceMm: 0.08,
-        solderHeightMinUm: 70,
-        solderHeightMaxUm: 210,
-        coplanarityMaxUm: 45,
-      },
-    };
+  const generatedRecipe = buildAutoTeachRecipe(currentBoard.model, autoSigmaTolerance);
+  const changes = recipeChanges(currentRecipe, generatedRecipe);
+  const parts = packageBreakdown(currentBoard.components);
 
+  // 배포는 지금 레시피를 덮어쓴다. 느슨해지는 값이 있으면 확인을 받는다(이전에는 확인 없이 덮어썼다).
+  const handleDeployGeneratedRecipe = () => {
+    const looser = changes.filter((c) => c.looser);
+    if (looser.length > 0) {
+      const lines = looser.map((c) => `· ${c.label}: ${c.from} → ${c.to}`).join('\n');
+      const ok = window.confirm(
+        `${currentRecipe?.version ?? '현재'} 레시피를 오토티칭 레시피로 덮어씁니다.\n다음 ${looser.length}개 기준이 느슨해집니다.\n\n${lines}\n\n계속할까요?`
+      );
+      if (!ok) return;
+    }
     onApplyRecipe(generatedRecipe);
     onClose();
   };
@@ -289,7 +283,7 @@ export const AutoTeachingModal: React.FC<AutoTeachingModalProps> = ({
                   <div className="text-xs font-semibold text-blue-400 mb-1">Extracted Components</div>
                   <div className="text-2xl font-bold font-mono">{currentBoard.components.length} Items</div>
                   <div className={`text-[11px] mt-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                    ICs: 4 | Passives (0402/0603): 38 | Connectors: 6
+                    ICs: {parts.ics} | Passives (R/C/L): {parts.passives} | Others: {parts.others}
                   </div>
                 </div>
 
@@ -342,7 +336,7 @@ export const AutoTeachingModal: React.FC<AutoTeachingModalProps> = ({
                     <span>3-Point Optical Fiducial Alignment & 3D Warpage Heightmap</span>
                   </h3>
                   <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                    Calculates board position offset ($\Delta X, \Delta Y$), rotation skew ($\Delta\theta$), and compensates PCB thermal warpage.
+                    보드 위치 오프셋(ΔX, ΔY)과 회전 틀어짐(Δθ)을 계산하고 PCB 열 휨을 보정합니다.
                   </p>
                 </div>
                 <div className="flex items-center space-x-2">
@@ -602,21 +596,35 @@ export const AutoTeachingModal: React.FC<AutoTeachingModalProps> = ({
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono">
                   <div className={`p-2 rounded border ${isDark ? 'bg-slate-950 border-slate-800' : 'bg-white border-slate-200'}`}>
                     <span className="text-[10px] text-slate-500 block">Bridge Threshold:</span>
-                    <span className="text-emerald-400 font-bold">{autoSigmaTolerance === '6_SIGMA' ? '88%' : '80%'}</span>
+                    <span className="text-emerald-400 font-bold">{generatedRecipe.algorithms.solderBridgeThreshold}%</span>
                   </div>
                   <div className={`p-2 rounded border ${isDark ? 'bg-slate-950 border-slate-800' : 'bg-white border-slate-200'}`}>
                     <span className="text-[10px] text-slate-500 block">Max Tombstone Angle:</span>
-                    <span className="text-blue-400 font-bold">12.0°</span>
+                    <span className="text-blue-400 font-bold">{generatedRecipe.algorithms.tombstoneMaxAngleDeg.toFixed(1)}°</span>
                   </div>
                   <div className={`p-2 rounded border ${isDark ? 'bg-slate-950 border-slate-800' : 'bg-white border-slate-200'}`}>
                     <span className="text-[10px] text-slate-500 block">Solder Height Window:</span>
-                    <span className="text-purple-400 font-bold">70 - 210 um</span>
+                    <span className="text-purple-400 font-bold">{generatedRecipe.algorithms.solderHeightMinUm} - {generatedRecipe.algorithms.solderHeightMaxUm} um</span>
                   </div>
                   <div className={`p-2 rounded border ${isDark ? 'bg-slate-950 border-slate-800' : 'bg-white border-slate-200'}`}>
                     <span className="text-[10px] text-slate-500 block">Placement Tolerance:</span>
-                    <span className="text-amber-400 font-bold">±0.08 mm</span>
+                    <span className="text-amber-400 font-bold">±{generatedRecipe.algorithms.placementToleranceMm} mm</span>
                   </div>
                 </div>
+                {changes.length > 0 && (
+                  <div className={`mt-2 p-2.5 rounded border text-[11px] ${isDark ? 'bg-amber-950/30 border-amber-800/50 text-amber-200' : 'bg-amber-50 border-amber-200 text-amber-800'}`}>
+                    <div className="font-bold mb-1">
+                      배포하면 {currentRecipe?.version ?? '현재'} 레시피 값이 바뀝니다 ({changes.filter((c) => c.looser).length}개 느슨해짐)
+                    </div>
+                    <ul className="space-y-0.5 font-mono">
+                      {changes.map((c) => (
+                        <li key={c.label}>
+                          {c.looser ? '▼' : '▲'} {c.label}: {c.from} → {c.to}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
             </div>
           )}

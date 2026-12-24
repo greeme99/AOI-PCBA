@@ -282,7 +282,10 @@ export const useInspectionStore = create<InspectionState>()(
       name: 'aoi-pcba-demo-state',
       // 2: C35 솔더볼·IOT U1 리드 들림 측정값 수정(PR #5). 예전 저장값은 버리고 새 데모 데이터로 시작한다.
       version: 2,
-      migrate: (persisted, version) => (version < 2 ? {} : persisted) as Partial<InspectionState>,
+      migrate: (persisted, version) =>
+        version < 2
+          ? { boards: SAMPLE_BOARDS, recipes: INITIAL_RECIPES }
+          : (persisted as { boards: Record<string, PCBBoard>; recipes: Record<string, InspectionRecipe> }),
       partialize: (s) => ({ boards: s.boards, recipes: s.recipes }),
       merge: (persisted, current) => {
         const p = (persisted || {}) as Partial<InspectionState>;

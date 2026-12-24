@@ -683,9 +683,9 @@ export const PLAYBOOKS: Playbook[] = [
             path: [{ label: 'Smartphone AOI', modal: 'smartphone-camera' }],
             setup: '개발 시제품을 휴대폰 카메라로 찍어 검사 보드로 등록하려 합니다.',
             steps: [
-              'Smartphone AOI를 열고 촬영(Capture)을 누릅니다. 카메라가 없으면 예시 이미지로 찍힙니다.',
+              'Smartphone AOI를 열고 Snap PCBA Photo를 누릅니다. 카메라가 없으면 예시 이미지로 찍힙니다.',
               'Identified Anomalies에 "데모 예시" 표시와 결함 2건(C14 툼스톤, R21 브리지)을 봅니다.',
-              'C14의 측정 각도와 규격(Max Lift Angle 5.0 deg)을 비교합니다.',
+              'Import into 3D AOI Studio를 누르고, 3D 검사 캔버스의 C14 카드에서 측정 각도와 규격(Max Lift Angle 5.0 deg)을 비교합니다.',
             ],
             figures: { count: '2', angle: '18.5', limit: '5.0' },
             result: '예시 결과는 2건이고, C14는 18.5°로 툼스톤 한계 5.0°를 넘습니다. 두 결과 모두 "데모 예시 결과"로 표시됩니다.',

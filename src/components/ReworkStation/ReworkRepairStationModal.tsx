@@ -63,6 +63,8 @@ export const ReworkRepairStationModal: React.FC<ReworkRepairStationModalProps> =
   const [viewMode, setViewMode] = useState<'optical' | 'thermal' | 'ipc_guide'>('optical');
   const [isReinspecting, setIsReinspecting] = useState<boolean>(false);
   const [reinspectionResult, setReinspectionResult] = useState<'IDLE' | 'PASSED' | 'FAILED'>('IDLE');
+  // 훅은 아래 조기 return보다 위에 있어야 창을 열 때 화면이 깨지지 않는다
+  const [failReasons, setFailReasons] = useState<string[]>([]);
 
   const isDark = themeMode === 'dark';
 
@@ -110,7 +112,6 @@ export const ReworkRepairStationModal: React.FC<ReworkRepairStationModalProps> =
     setIsTimerRunning(false);
   };
 
-  const [failReasons, setFailReasons] = useState<string[]>([]);
   const handleRunReinspection = () => {
     setIsReinspecting(true);
     setReinspectionResult('IDLE');

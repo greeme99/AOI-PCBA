@@ -57,12 +57,12 @@ const CAUSE: Partial<Record<DefectType, { whys: string[]; actions: string[]; che
   SOLDER_BRIDGE: {
     whys: ['미세 피치 인접 패드 사이에 솔더 페이스트가 과다 도포됨.', '스텐실 개구부 하부에 플럭스 찌꺼기가 번짐.', '자동 와이핑 주기가 길게 설정됨.', '택트 타임을 줄이려고 와이핑 주기를 바꿈.', '인쇄기 레시피 변경에 잠금·검증 절차가 없음.'],
     actions: ['자동 와이핑 주기를 레시피에 잠금(인쇄 3회마다).', '스퀴지 압력 재교정과 스텐실 개구부 축소 검토.'],
-    check: '시험 생산에서 솔더 브리지 0건',
+    check: '솔더 브리지 0건',
   },
   TOMBSTONE: {
     whys: ['칩 부품 한쪽 단자가 들림.', '두 패드의 솔더가 동시에 녹지 않음.', '소크 구간 온도가 낮아 보드 온도 편차가 큼.', '리플로우 프로파일을 신규 보드 열용량에 맞게 다시 잡지 않음.', '모델 변경 시 프로파일 검증 절차가 없음.'],
     actions: ['소크 구간 온도·시간을 높여 패드 간 온도 차를 줄임.', '두 패드의 페이스트 체적 균형을 SPI로 확인.'],
-    check: '시험 생산에서 툼스톤 0건, 보드 내 온도 편차 5°C 이하',
+    check: '툼스톤 0건, 보드 내 온도 편차 5°C 이하',
   },
   POLARITY_REVERSED: {
     whys: ['다이오드가 반대 방향으로 실장됨.', '피더에 릴이 반대 방향으로 장착됨.', '릴 교체 때 극성 표시를 확인하지 않음.', '자재 교체 확인이 바코드 대조만으로 끝남.', '극성 부품 릴 교체 시 2인 확인 절차가 없음.'],
@@ -111,7 +111,7 @@ export function example8D(board: Pick<PCBBoard, 'model' | 'lotNumber' | 'smtLine
       ? `${lineLabel} 3D 광학 검사에서 IPC-A-610 Class 3 기준으로 미처리 결함 ${open.length}건(${summary})이 검출됐습니다. 가장 심각한 결함은 ${label}입니다.`
       : `${lineLabel} 보드에 미처리 결함이 없습니다. 8D가 필요한지 다시 확인하세요.`,
     d3ContainmentActions: [
-      `Lot ${board.lotNumber}을(를) ESD 보호 격리 구역에 보류합니다.`,
+      `Lot ${board.lotNumber} 전량을 ESD 보호 격리 구역에 보류합니다.`,
       `${lineLabel}의 같은 교대 생산 보드 전량을 AOI로 재검사합니다.`,
       main ? `${DEFECT_LABEL_KO[main.type] ?? main.type} 원인 설비를 멈추고 점검합니다.` : '원인 설비를 점검합니다.',
     ],
@@ -119,7 +119,7 @@ export function example8D(board: Pick<PCBBoard, 'model' | 'lotNumber' | 'smtLine
       ? cause.whys.map((w, i) => (i === 4 ? `Why 5 (근본 원인): ${w}` : `Why ${i + 1}: ${w}`))
       : ['Why 1~5: 이 결함 유형의 예시 원인은 없습니다. 현장 데이터로 작성하세요.'],
     d5CorrectiveActions: cause ? cause.actions : ['현장 원인 분석 결과로 대책을 작성하세요.'],
-    d6ValidateEffectiveness: cause ? `500매 시험 생산에서 ${cause.check}을(를) 확인합니다.` : '시험 생산으로 대책 효과를 확인합니다.',
+    d6ValidateEffectiveness: cause ? `500매 시험 생산에서 ${cause.check}인지 확인합니다.` : '시험 생산으로 대책 효과를 확인합니다.',
     d7PreventRecurrence: '표준작업절차(SOP)를 개정하고 같은 원인이 다른 라인·모델에 없는지 수평 전개합니다.',
     d8TeamRecognition: `품질기술팀이 조사를 종결·검증했습니다. ${lineLabel} 생산팀과 AOI 판정팀에 감사를 전합니다.`,
   };

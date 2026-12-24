@@ -357,3 +357,32 @@ test('화면 설명서는 모든 사이드바 화면을 다루고, 열기 경로
   for (const m of ['auto-teaching', 'smartphone-camera', 'defect-learning', 'closed-loop', 'gerber-bom', 'report-8d', 'quality-certificate']) assert.ok(ids.has(m as never), m);
   assert.equal(new Set(SCREEN_GUIDES.map((g) => g.id)).size, SCREEN_GUIDES.length);
 });
+
+test('학습 DB 저장본: 서버 재시작 뒤에만 되살리고, 잘못된 값은 받지 않는다', async () => {
+  const { sanitizeRestore, decideSync, MAX_RESTORE_RECORDS } = await import('../src/lib/learningSnapshot.ts');
+  const rec = {
+    id: 'TRN-1766500000000-12', timestamp: '2026-12-24T05:00:00.000Z', boardModel: 'IOT-5G-COMM', componentRefDes: 'U1',
+    packageType: 'QFN-36', defectType: 'LIFTED_LEAD', severity: 'MAJOR', disposition: 'CONFIRMED_DEFECT', operatorId: 'OP-441',
+    operatorNotes: '리드 들림 확인', opticalLighting: 'TOP_WHITE', measuredMetrics: { leadCoplanarityUm: 32, evil: 1 },
+    features: { glareIndex: 0.6, edgeContrast: 0.8, symmetryScore: 0.28, rgbHueDominance: 'TOP_WHITE' },
+    aiConfidenceBefore: 0.8, aiConfidenceAfter: 0.95, trainingStatus: 'TRAINED_OPTIMIZED', extra: '<script>',
+  };
+  const metrics = { currentModelVersion: 'AOI-Vision-Core-v2.5.5', detectionRate: 99.5, falseCallRate: 0.33, escapeRatePpm: 10 };
+  const ok = sanitizeRestore({ records: [rec], metrics });
+  assert.ok(ok.ok);
+  if (ok.ok) {
+    assert.equal('extra' in ok.records[0], false);
+    assert.deepEqual(ok.records[0].measuredMetrics, { leadCoplanarityUm: 32 });
+    assert.equal(ok.metrics.currentModelVersion, 'AOI-Vision-Core-v2.5.5');
+  }
+  assert.equal(sanitizeRestore({ records: [{ ...rec, disposition: 'APPROVE_ALL' }], metrics }).ok, false);
+  assert.equal(sanitizeRestore({ records: [{ ...rec, defectType: 'X' }], metrics }).ok, false);
+  assert.equal(sanitizeRestore({ records: [rec, rec], metrics }).ok, false); // 같은 ID 두 번
+  assert.equal(sanitizeRestore({ records: [rec], metrics: { ...metrics, detectionRate: 120 } }).ok, false);
+  assert.equal(sanitizeRestore({ records: Array.from({ length: MAX_RESTORE_RECORDS + 1 }, (_, i) => ({ ...rec, id: `TRN-${i}` })), metrics }).ok, false);
+  const local = { savedAt: '', records: [rec, rec, rec, rec], metrics };
+  assert.equal(decideSync({ isInitial: true, totalRecords: 3 }, local), 'restore');
+  assert.equal(decideSync({ isInitial: false, totalRecords: 3 }, local), 'save');
+  assert.equal(decideSync({ isInitial: true, totalRecords: 3 }, null), 'save');
+  assert.equal(decideSync({ isInitial: true, totalRecords: 4 }, local), 'save');
+});

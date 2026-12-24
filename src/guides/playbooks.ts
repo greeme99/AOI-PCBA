@@ -482,7 +482,7 @@ export const PLAYBOOKS: Playbook[] = [
             id: 'PB2-08',
             question: '판정 결과를 AI 학습에 반영하면 실제로 좋아지나?',
             coverage: 'partial',
-            coverageNote: '학습 DB는 서버 메모리에 있어 서버가 다시 시작되면 판정 기록이 처음 상태로 돌아갑니다.',
+            coverageNote: '학습 DB는 서버 메모리에 있고, 서버가 다시 시작되면 이 브라우저에 저장된 기록으로 되살립니다. 여러 사람이 함께 쓰는 DB는 아닙니다.',
             demo: { model: 'IOT-5G-COMM', defectId: 'DEF-102', label: 'U1 리드 들림 판정 → 학습', note: 'IOT-5G-COMM · 결함 2건' },
             path: [
               { label: '3D 검사 캔버스', route: '/inspection' },

@@ -17,6 +17,7 @@ import {
   INITIAL_RECIPES,
 } from '../mock/pcbData';
 import { boardStatusFromDefects, completeScan, syncBoardStatuses } from '../lib/boards';
+import { syncLearningDb } from '../lib/learningSync';
 import { learningMetrics } from '../lib/defects';
 
 interface InspectionState {
@@ -200,6 +201,7 @@ export const useInspectionStore = create<InspectionState>()(
           })
             .then((res) => {
               const ok = res.ok;
+              if (ok) void syncLearningDb();
               set({
                 learningSyncToast: ok
                   ? {

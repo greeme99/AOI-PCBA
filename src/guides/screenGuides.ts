@@ -140,7 +140,7 @@ export const SCREEN_GUIDES: ScreenGuide[] = [
     open: { label: 'Defect Learning DB', modal: 'defect-learning' },
     purpose: '작업자 판정을 학습 샘플로 모으고 검출 모델을 재학습합니다.',
     steps: ['검사 화면에서 판정하면 샘플이 자동 등록됩니다.', '유형·판정 필터로 샘플을 봅니다.', '재학습을 누르면 정확도·가성불량률·유출(PPM)이 바뀝니다.'],
-    watch: '새 샘플이 없으면 재학습해도 지표가 바뀌지 않습니다. 서버가 다시 시작되면 기록이 처음 상태로 돌아갑니다.',
+    watch: '새 샘플이 없으면 재학습해도 지표가 바뀌지 않습니다. 서버가 다시 시작되면 이 브라우저에 저장된 기록으로 되살립니다.',
   },
   {
     id: 'closed-loop',

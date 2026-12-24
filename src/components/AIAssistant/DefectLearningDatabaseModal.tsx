@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { syncLearningDb } from '../../lib/learningSync';
 import {
   X,
   Database,
@@ -74,6 +75,18 @@ export const DefectLearningDatabaseModal: React.FC<DefectLearningDatabaseModalPr
     }
   };
 
+  // 창을 열 때 한 번: 서버가 재시작돼 비었으면 브라우저 저장본으로 되살린다
+  const [restoredNote, setRestoredNote] = useState<string | null>(null);
+  useEffect(() => {
+    if (!isOpen) return;
+    syncLearningDb().then((r) => {
+      if (r === 'restored') {
+        setRestoredNote('서버가 다시 시작돼 비어 있던 학습 DB를 이 브라우저에 저장된 기록으로 되살렸습니다.');
+        fetchRecords();
+      }
+    });
+  }, [isOpen]);
+
   useEffect(() => {
     if (isOpen) {
       fetchRecords();
@@ -105,6 +118,7 @@ export const DefectLearningDatabaseModal: React.FC<DefectLearningDatabaseModalPr
       if (data.success) {
         setMetrics(data.metrics);
         await fetchRecords();
+        await syncLearningDb();
         const d = data.metrics?.lastDelta;
         if (d && d.detectionRate === 0 && d.falseCallRate === 0 && d.escapeRatePpm === 0) {
           window.alert(data.message || '학습할 새 샘플이 없어 모델을 바꾸지 않았습니다.');
@@ -172,6 +186,7 @@ export const DefectLearningDatabaseModal: React.FC<DefectLearningDatabaseModalPr
               <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                 판정된 결함 및 가성 불량(False Call) 이미지를 실시간 데이터셋에 적재하여 검출 정확도를 자율 개선합니다.
               </p>
+              {restoredNote && <p className="text-xs mt-1 text-emerald-500">{restoredNote}</p>}
             </div>
           </div>
 

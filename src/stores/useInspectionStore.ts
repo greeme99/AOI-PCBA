@@ -280,7 +280,12 @@ export const useInspectionStore = create<InspectionState>()(
       // 판정 결과·레시피·가져온 보드를 브라우저에 저장해 새로고침해도 유지한다.
       // 데모 데이터 구조가 바뀌면 version을 올려 예전 저장값을 버린다.
       name: 'aoi-pcba-demo-state',
-      version: 1,
+      // 2: C35 솔더볼·IOT U1 리드 들림 측정값 수정(PR #5). 예전 저장값은 버리고 새 데모 데이터로 시작한다.
+      version: 2,
+      migrate: (persisted, version) =>
+        version < 2
+          ? { boards: SAMPLE_BOARDS, recipes: INITIAL_RECIPES }
+          : (persisted as { boards: Record<string, PCBBoard>; recipes: Record<string, InspectionRecipe> }),
       partialize: (s) => ({ boards: s.boards, recipes: s.recipes }),
       merge: (persisted, current) => {
         const p = (persisted || {}) as Partial<InspectionState>;

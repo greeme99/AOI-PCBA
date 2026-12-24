@@ -17,7 +17,8 @@ import {
   Camera,
   X,
   PanelLeftClose,
-  PanelLeft
+  PanelLeft,
+  BookOpen
 } from 'lucide-react';
 import { useUIStore } from '../stores/useUIStore';
 import { useInspectionStore } from '../stores/useInspectionStore';
@@ -244,6 +245,20 @@ export const Sidebar: React.FC = () => {
             Data & Reports
           </h3>
           <ul className="space-y-1">
+            <li>
+              <button
+                id="nav-playbook"
+                onClick={() => handleNav('/playbook')}
+                className={`w-full flex items-center space-x-3 px-2.5 py-2 rounded-lg transition-all ${
+                  isActive('/playbook')
+                    ? 'bg-blue-600/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 font-bold'
+                    : 'hover:bg-slate-100 text-slate-600 dark:hover:bg-slate-800 dark:text-slate-400'
+                }`}
+              >
+                <BookOpen className="w-4 h-4 shrink-0" />
+                <span className={`text-xs whitespace-nowrap ${textVisibilityClass}`}>Playbook</span>
+              </button>
+            </li>
             <li>
               <button
                 onClick={() => handleAction(() => openModal('gerber-bom'))}

@@ -74,6 +74,7 @@ export const Header: React.FC = () => {
     if (currentPath.includes('autotune')) return '3.3 Auto-Threshold Optimizer';
     if (currentPath.includes('pdm')) return '3.4 Predictive Maintenance';
     if (currentPath.includes('ensemble')) return '3.6 Multi-Angle Ensemble';
+    if (currentPath.includes('playbook')) return 'Playbook · 현장 적용 사례';
     return 'AOI-PCBA Intelligence';
   };
 

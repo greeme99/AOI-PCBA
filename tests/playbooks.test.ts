@@ -272,6 +272,14 @@ test('PB2-07 MES 맨 위 줄은 지금 보드다', () => {
   const fc = { ...ecu, defects: ecu.defects.map((d, i) => (i === 0 ? { ...d, reviewStatus: 'FALSE_CALL' as const } : d)) };
   assert.equal(mesEntryFromBoard(fc)!.defectCount, 5);
   assert.equal(mesEntryFromBoard({ ...ecu, status: 'INSPECTING' }), null);
+  // 상태는 보드에 고정된 값이 아니라 판정 결과로 정한다(미판정이 남으면 FAIL)
+  const iotBoard = SAMPLE_BOARDS['IOT-5G-COMM'];
+  assert.equal(iotBoard.status, 'WARNING');
+  assert.equal(mesEntryFromBoard(iotBoard)!.status, 'FAIL');
+  const rw = { ...iotBoard, defects: iotBoard.defects.map((d) => ({ ...d, reviewStatus: 'REWORK_SENT' as const })) };
+  assert.equal(mesEntryFromBoard(rw)!.status, 'REWORK');
+  const ok = { ...iotBoard, defects: iotBoard.defects.map((d) => ({ ...d, reviewStatus: 'FALSE_CALL' as const })) };
+  assert.equal(mesEntryFromBoard(ok)!.status, 'PASS');
 });
 
 test('PB2-08 재학습은 새 샘플이 있을 때만 지표를 바꾼다', () => {

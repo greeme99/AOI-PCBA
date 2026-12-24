@@ -12,6 +12,7 @@ import {
   ChevronDown,
   ChevronUp
 } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
 import { useInspectionStore } from '../../stores/useInspectionStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { useModalStore } from '../../stores/useModalStore';
@@ -32,6 +33,8 @@ export const LiveInspectionLine: React.FC = () => {
   const triggerScan = useInspectionStore((s) => s.triggerScan);
 
   const openModal = useModalStore((s) => s.open);
+  // 스캔 조작 버튼은 3D 검사 캔버스에서만 보인다(다른 화면은 상태만)
+  const onInspection = useLocation().pathname.startsWith('/inspection');
 
   // Auto-scan cycle simulation
   useEffect(() => {
@@ -67,6 +70,7 @@ export const LiveInspectionLine: React.FC = () => {
             </span>
           </div>
 
+          {onInspection && (<>
           <div className={`h-4 w-[1px] ${isDark ? 'bg-slate-700' : 'bg-slate-300'}`} />
 
           <button
@@ -80,6 +84,7 @@ export const LiveInspectionLine: React.FC = () => {
             {autoRun ? <Pause className="w-3 h-3 sm:w-3.5 sm:h-3.5" /> : <Play className="w-3 h-3 sm:w-3.5 sm:h-3.5" />}
             <span>{autoRun ? 'AUTO-SCAN PAUSE' : 'AUTO-SCAN START'}</span>
           </button>
+          </>)}
           
           <div className={`hidden sm:block h-4 w-[1px] ${isDark ? 'bg-slate-700' : 'bg-slate-300'}`} />
           
@@ -119,6 +124,7 @@ export const LiveInspectionLine: React.FC = () => {
           </div>
 
           {/* Trigger Scan Button (Manual) */}
+          {onInspection && (
           <button
             onClick={triggerScan}
             title="데모 시뮬레이션: 검사 시각만 새로 찍고 결함 목록은 저장된 결과를 그대로 씁니다"
@@ -138,6 +144,7 @@ export const LiveInspectionLine: React.FC = () => {
               <span>{isScanning ? 'SCANNING...' : 'MANUAL SCAN (SIM)'}</span>
             </div>
           </button>
+          )}
         </div>
       </div>
 

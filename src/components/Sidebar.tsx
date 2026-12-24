@@ -7,7 +7,6 @@ import {
   Sparkles,
   Layers,
   FileSpreadsheet,
-  Zap,
   Smartphone,
   Compass,
   Database,
@@ -21,8 +20,6 @@ import {
   BookOpen
 } from 'lucide-react';
 import { useUIStore } from '../stores/useUIStore';
-import { useInspectionStore } from '../stores/useInspectionStore';
-import { INITIAL_LINE_OEE } from '../mock/pcbData';
 import { useModalStore } from '../stores/useModalStore';
 
 export const Sidebar: React.FC = () => {
@@ -40,9 +37,6 @@ export const Sidebar: React.FC = () => {
   const isAiPanelOpen = useUIStore((s) => s.isAiPanelOpen);
   const toggleAiPanel = useUIStore((s) => s.toggleAiPanel);
 
-  const currentBoard = useInspectionStore((s) => s.getCurrentBoard());
-  const activeLine = useInspectionStore((s) => s.getActiveLine());
-  const resetDemoData = useInspectionStore((s) => s.resetDemoData);
 
   const openModal = useModalStore((s) => s.open);
 
@@ -290,33 +284,6 @@ export const Sidebar: React.FC = () => {
         </div>
       </div>
 
-      {/* Bottom Status Section (Fixed) */}
-      <div className={`p-4 border-t shrink-0 ${isDark ? 'border-slate-800 bg-slate-900/40' : 'border-slate-100 bg-slate-50/50'}`}>
-        <div className="flex items-center space-x-3">
-          <div className="relative">
-            <div className="w-8 h-8 rounded-full bg-slate-700 border-2 border-slate-600 flex items-center justify-center shrink-0">
-              <Zap className="w-4 h-4 text-emerald-400" />
-            </div>
-            <div className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-slate-900 rounded-full" />
-          </div>
-          <div className={`overflow-hidden ${textVisibilityClass}`}>
-            <h4 className={`text-xs font-bold truncate ${isDark ? 'text-white' : 'text-slate-900'}`}>{activeLine.name}</h4>
-            <p className="text-[10px] text-slate-500 truncate">OEE: {INITIAL_LINE_OEE[activeLine.id] ? `${INITIAL_LINE_OEE[activeLine.id].oeeTotalPct.toFixed(1)}%` : '—'} | {activeLine.operatorId || 'OP-209'}</p>
-          </div>
-        </div>
-        <button
-          id="btn-reset-demo"
-          onClick={() => {
-            if (window.confirm('판정 결과, 레시피 변경, 가져온 보드를 모두 처음 데모 상태로 되돌릴까요?')) resetDemoData();
-          }}
-          title="판정·레시피·가져온 보드를 데모 초기 상태로 되돌립니다"
-          className={`mt-3 w-full text-[10px] font-semibold rounded-md border px-2 py-1 transition-colors ${textVisibilityClass} ${
-            isDark ? 'border-slate-700 text-slate-400 hover:text-white hover:border-slate-500' : 'border-slate-300 text-slate-500 hover:text-slate-900'
-          }`}
-        >
-          Reset Demo Data
-        </button>
-      </div>
     </aside>
   );
 

@@ -19,7 +19,7 @@ export const SCREEN_GUIDES: ScreenGuide[] = [
     open: { label: '3D 검사 캔버스', route: '/inspection' },
     purpose: '보드 결함을 보고 작업자가 판정(Confirm NG / False Call / Rework / Scrap)하는 기본 화면입니다.',
     steps: [
-      '상단에서 Line과 PCB를 고르고, 오른쪽 Triage 목록에서 결함을 누릅니다.',
+      '상단 화면 이름 옆 칩(예: Line 1 · ECU-2026-AUTO)을 눌러 Line과 PCB를 고르고, 오른쪽 Triage 목록에서 결함을 누릅니다.',
       '측정값과 IPC 기준을 비교하고, 필요하면 3D Profiler 탭에서 높이를 봅니다.',
       '판정 버튼을 누르면 보드 상태·MES 이력·학습 DB에 함께 반영됩니다.',
     ],
@@ -58,7 +58,7 @@ export const SCREEN_GUIDES: ScreenGuide[] = [
     title: '검사 레시피 편집기',
     open: { label: '검사 레시피 편집기', route: '/recipe' },
     purpose: '모델별 검사 임계값(브리지·누락·툼스톤·동일평면도 등)과 조명을 관리합니다.',
-    steps: ['모델을 고르고 알고리즘 임계값과 조명 값을 확인합니다.', '값을 바꾼 뒤 저장하면 그 모델 보드 판정 기준에 바로 반영됩니다.', '되돌리려면 사이드바의 Reset Demo Data를 씁니다.'],
+    steps: ['모델을 고르고 알고리즘 임계값과 조명 값을 확인합니다.', '값을 바꾼 뒤 저장하면 그 모델 보드 판정 기준에 바로 반영됩니다.', '되돌리려면 오른쪽 위 설정(톱니) 메뉴의 Reset Demo Data를 씁니다.'],
     watch: '임계값을 느슨하게 하면 가성불량은 줄지만 유출(escape) 위험이 커집니다.',
   },
   {

@@ -58,3 +58,22 @@ export function seriesCapability(series: SPCDataPoint[], param: SpcParam) {
   const { lsl, usl } = SPEC_LIMITS[param];
   return capability(series.map((p) => p[param] as number), lsl, usl);
 }
+
+/**
+ * 관리도 중심선·관리한계.
+ * - X-Shift: 목표 0 기준 고정 한계(±0.06 mm, 데모 시계열의 ucl/lcl 값).
+ * - 솔더 높이·회전: 개별값-이동범위(I-MR) 관리도. CL = 평균, UCL/LCL = 평균 ± 2.66 × 평균 이동범위.
+ * 예전에는 모든 항목에 X-Shift 한계(0, ±0.06)를 그려 솔더 높이 관리도의 중심선이 0으로 보였다.
+ */
+export function controlLimits(series: SPCDataPoint[], param: SpcParam): { cl: number; ucl: number; lcl: number } {
+  if (param === 'shiftX') {
+    const first = series[0];
+    return { cl: first?.mean ?? 0, ucl: first?.ucl ?? 0.06, lcl: first?.lcl ?? -0.06 };
+  }
+  const v = series.map((p) => p[param] as number);
+  const cl = v.reduce((a, x) => a + x, 0) / v.length;
+  const mr = v.slice(1).map((x, i) => Math.abs(x - v[i]));
+  const mrBar = mr.reduce((a, x) => a + x, 0) / mr.length;
+  const r = (x: number) => Number(x.toFixed(param === 'rotationTheta' ? 2 : 1));
+  return { cl: r(cl), ucl: r(cl + 2.66 * mrBar), lcl: r(cl - 2.66 * mrBar) };
+}

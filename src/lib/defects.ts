@@ -12,6 +12,10 @@ export function measuredLabel(d: Pick<InspectionDefect, 'type' | 'measuredOffset
       return o ? `들림 각 ${o.theta}°` : '-';
     case 'MISALIGNED':
       return o ? `X ${o.x} / Y ${o.y} mm` : '-';
+    case 'SOLDER_BALL':
+      return d.measuredSolderHeight != null ? `솔더볼 지름 ${d.measuredSolderHeight} µm` : '-';
+    case 'LIFTED_LEAD':
+      return d.measuredSolderHeight != null ? `리드 들림 ${d.measuredSolderHeight} µm` : '-';
     default:
       return d.measuredSolderHeight != null ? `${d.measuredSolderHeight} µm` : o ? `θ ${o.theta}°` : '-';
   }
@@ -47,4 +51,21 @@ export function specLabel(
 ): string {
   if (d.type === 'TOMBSTONE' && recipe) return `Max Lift Angle: ${recipe.algorithms.tombstoneMaxAngleDeg.toFixed(1)} deg (레시피)`;
   return d.standardLimit || '-';
+}
+
+/** 리워크 작업 메모 기본 문구. 결함 유형에 맞춘다(예전에는 모든 결함에 "솔더 브리지 제거"가 들어갔다). */
+const REWORK_NOTE: Partial<Record<InspectionDefect['type'], string>> = {
+  SOLDER_BRIDGE: '흡착 브레이드로 핀 사이 솔더 브리지를 제거하고 SAC305 와이어로 접합부를 다시 솔더링함.',
+  TOMBSTONE: '들린 부품을 떼어 패드를 정리한 뒤 양쪽 패드를 같은 온도로 가열해 다시 실장함.',
+  POLARITY_REVERSED: '부품을 떼어 손상 여부를 확인한 뒤 캐소드 방향을 맞춰 다시 실장함.',
+  MISALIGNED: '부품을 가열해 패드 중심으로 다시 정렬하고 필렛을 보강함.',
+  INSUFFICIENT_SOLDER: '솔더를 보충해 필렛 높이를 기준 이상으로 맞춤.',
+  EXCESS_SOLDER: '흡착 브레이드로 과다 솔더를 걷어 내고 필렛 형상을 정리함.',
+  LIFTED_LEAD: '들린 리드를 패드에 밀착시키고 다시 솔더링해 동일 평면을 맞춤.',
+  SOLDER_BALL: '솔더볼을 제거하고 주변을 세척함.',
+  MISSING_COMPONENT: '누락된 부품을 같은 사양으로 새로 실장함.',
+};
+
+export function defaultReworkNote(type: InspectionDefect['type']): string {
+  return REWORK_NOTE[type] ?? '결함 부위를 IPC-7711/7721 절차에 따라 수리함.';
 }

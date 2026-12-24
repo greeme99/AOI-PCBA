@@ -120,12 +120,15 @@ Generate a comprehensive 8D Quality Investigation Report for the following SMT P
 
 Batch ID: ${batchInfo?.batchId || "LOT-20260818-B2"}
 Product: ${batchInfo?.productName || "Automotive ADAS Sensor Board REV 4.2"}
+SMT Line: ${batchInfo?.smtLine || "LINE-01"}
 Total Inspected: ${batchInfo?.inspectedCount || 1250} units
 Passed: ${batchInfo?.passedCount || 1218} units
 Failed: ${batchInfo?.failedCount || 32} units
 Current FPY (First Pass Yield): ${batchInfo?.fpy || "97.44%"} (Target: >= 99.2%)
 Top Defect Modes: ${JSON.stringify(defectsList || [])}
 Process SPC Capability: Cpk=${spcMetrics?.cpk || "1.12"} (Target: >= 1.67)
+
+Use exactly the line, quantities, FPY and Cpk given above. Do not invent another SMT line number or another Cpk value.
 
 Please generate an exhaustive, professional 8D problem-solving report in JSON format with keys:
 {

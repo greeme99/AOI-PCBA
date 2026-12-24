@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { PLAYBOOKS, allScenarios } from '../src/guides/playbooks.ts';
 import { SAMPLE_BOARDS, INITIAL_SMT_LINES, INITIAL_RECIPES, SPC_SAMPLE_SERIES } from '../src/mock/pcbData.ts';
 import { INITIAL_AUTOTUNE_RUNS, INITIAL_NOZZLES } from '../src/mock/autotunePdmData.ts';
-import { capability, seriesCapability, SPEC_LIMITS } from '../src/lib/spc.ts';
+import { capability, seriesCapability, SPEC_LIMITS, controlLimits } from '../src/lib/spc.ts';
 import { measuredLabel, specLabel } from '../src/lib/defects.ts';
 import { buildCertificate } from '../src/lib/certificate.ts';
 import { boardStatusFromDefects } from '../src/lib/boards.ts';
@@ -56,6 +56,7 @@ test('PB1-01 극성 반전 측정값과 규격', () => {
 
 test('PB1-02 MINOR 일괄 가성 처리 전후 Active Defects', () => {
   const s = byId('PB1-02');
+  assert.equal(measuredLabel(defect(ecu, 'DEF-006')), s.figures.measured);
   const minors = ecu.defects.filter((d) => d.severity === 'MINOR');
   assert.equal(String(minors.length), s.figures.minorCount);
   assert.equal(String(active(ecu)), s.figures.activeBefore);
@@ -63,15 +64,19 @@ test('PB1-02 MINOR 일괄 가성 처리 전후 Active Defects', () => {
   assert.equal(String(active(after)), s.figures.activeAfter);
 });
 
-test('PB1-03 노즐 4번 상태', () => {
+test('PB1-03 노즐 상태: 7번 교체 요망, 4·11번 주의', () => {
   const s = byId('PB1-03');
-  const n = INITIAL_NOZZLES.find((x) => x.nozzleId === 4)!;
-  assert.equal(n.status, 'WARNING');
-  assert.equal(String(n.currentVacuumKPa), s.figures.vacuum);
-  assert.equal(String(n.ratedVacuumKPa), s.figures.rated);
-  assert.equal(String(n.pickupFailureCount24h), s.figures.failures);
-  assert.equal(String(n.wearPercentage), s.figures.wear);
-  assert.equal(String(n.remainingUsefulHours), s.figures.rul);
+  const n = (id: number) => INITIAL_NOZZLES.find((x) => x.nozzleId === id)!;
+  const worst = [...INITIAL_NOZZLES].sort((a, b) => b.pickupFailureCount24h - a.pickupFailureCount24h)[0];
+  assert.equal(String(worst.nozzleId), s.figures.worst);
+  assert.equal(worst.status, 'REPLACE_REQUIRED');
+  assert.deepEqual(
+    [worst.currentVacuumKPa, worst.pickupFailureCount24h, worst.wearPercentage, worst.remainingUsefulHours].map(String),
+    [s.figures.worstVacuum, s.figures.worstFailures, s.figures.worstWear, s.figures.worstRul],
+  );
+  assert.equal(INITIAL_NOZZLES.filter((x) => x.status === 'WARNING').map((x) => x.nozzleId).join(','), s.figures.warn);
+  assert.deepEqual([n(4).currentVacuumKPa, n(4).pickupFailureCount24h, n(4).remainingUsefulHours].map(String), [s.figures.n4Vacuum, s.figures.n4Failures, s.figures.n4Rul]);
+  assert.deepEqual([n(11).currentVacuumKPa, n(11).pickupFailureCount24h, n(11).remainingUsefulHours].map(String), [s.figures.n11Vacuum, s.figures.n11Failures, s.figures.n11Rul]);
   assert.equal(measuredLabel(defect(SAMPLE_BOARDS['IOT-5G-COMM'], 'DEF-101')), '부품 없음');
 });
 
@@ -85,6 +90,10 @@ test('PB1-04 U1 솔더 높이·체적과 SPC 솔더 높이 Cpk', () => {
   assert.equal(String(pad(19).volumePercentage), s.figures.vol19);
   const i = SPC_SAMPLE_SERIES.findIndex((p) => p.solderHeight > SPEC_LIMITS.solderHeight.usl);
   assert.equal(SPC_SAMPLE_SERIES[i].timestamp.slice(0, 5), s.figures.spcTime);
+  assert.equal(String(SPEC_LIMITS.solderHeight.usl), s.figures.usl);
+  const lim = controlLimits(SPC_SAMPLE_SERIES, 'solderHeight');
+  assert.equal(String(lim.ucl), s.figures.ucl);
+  assert.ok(SPC_SAMPLE_SERIES[i].solderHeight > lim.ucl);
   assert.equal(String(SPC_SAMPLE_SERIES[i].solderHeight), s.figures.pin18);
   assert.equal(f2(seriesCapability(SPC_SAMPLE_SERIES, 'solderHeight').cpk), s.figures.cpk);
   const rest = SPC_SAMPLE_SERIES.filter((_, k) => k !== i).map((p) => p.solderHeight);
@@ -149,4 +158,11 @@ test('PB1-08 성적서: 미판정이면 REJECTED, 수량·FPY·DPMO·Cpk는 라�
   assert.equal(String(c.fpyPercentage), s.figures.fpy);
   assert.equal(String(c.dpmo), s.figures.dpmo);
   assert.equal(f2(c.cpkIndex), s.figures.cpk);
+});
+
+test('관리한계: 솔더 높이 CL은 0이 아니고, 이탈점은 17:28 한 점', () => {
+  const lim = controlLimits(SPC_SAMPLE_SERIES, 'solderHeight');
+  assert.ok(lim.cl > 100 && lim.cl < 120);
+  assert.deepEqual(SPC_SAMPLE_SERIES.filter((p) => p.solderHeight > lim.ucl || p.solderHeight < lim.lcl).map((p) => p.timestamp), ['17:28:00']);
+  assert.deepEqual(controlLimits(SPC_SAMPLE_SERIES, 'shiftX'), { cl: 0, ucl: 0.06, lcl: -0.06 });
 });

@@ -12,6 +12,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { InspectionDefect, PCBComponent, PCBBoard, AIDefectDiagnosis, IPCClass, ThemeMode } from '../../types/aoi';
+import { fallbackDiagnosis } from '../../lib/aiFallback';
 import { friendlyAiError } from '../../lib/aiError';
 
 interface AIIntelligencePanelProps {
@@ -82,33 +83,7 @@ export const AIIntelligencePanel: React.FC<AIIntelligencePanelProps> = ({
       console.error(err);
       setAiError(friendlyAiError(err));
       // 예시 진단(AI 결과 아님): 결함의 IPC 조항과 권장 조치를 그대로 쓴다
-      setDiagnosis({
-        ipcVerdict: 'Defect (Reject)',
-        ipcClause: selectedDefect.ipcClause || 'IPC-A-610H Clause 7.3 SMT Criteria',
-        rootCauseSMT: {
-          primaryStage:
-            selectedDefect.type === 'SOLDER_BRIDGE'
-              ? 'Solder Paste Printing'
-              : selectedDefect.type === 'TOMBSTONE'
-              ? 'Reflow Soldering'
-              : 'Pick & Place Mounter',
-          technicalReason: selectedDefect.description,
-          contributingFactors: [
-            '스퀴지 블레이드 마모(25,000회 초과)',
-            '스텐실 하부 와이핑 주기가 너무 김',
-            '2~3존 예열 승온 속도가 2.0°C/s 초과',
-          ],
-        },
-        actionableCorrectiveActions: [
-          ...(selectedDefect.suggestedAction ? [selectedDefect.suggestedAction] : []),
-          '인쇄 3회마다 솔벤트·진공 자동 스텐실 와이핑을 실시하세요.',
-          '스퀴지 각도(60°)와 압력(0.18~0.22 kg/cm)을 확인하세요.',
-          '리플로우 소크 구간을 150~180°C에서 75~90초로 맞추세요.',
-        ],
-        opticalDetectionTuning: '솔더 브리지 대비를 높이려면 저각 청색 조명 강도를 85%로 올리세요.',
-        riskAssessment: 'ICT(In-Circuit Test)에서 전기적 단락이 날 위험이 높습니다.',
-        reworkInstruction: 'IPC-7711 3.3.1에 따라 No-Clean 젤 플럭스를 바르고 350°C 미세 인두와 구리 흡착 브레이드로 수정하세요.',
-      });
+      setDiagnosis(fallbackDiagnosis(selectedDefect));
     } finally {
       setLoadingDiagnosis(false);
     }

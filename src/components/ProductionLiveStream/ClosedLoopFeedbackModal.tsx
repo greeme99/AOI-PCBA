@@ -116,7 +116,7 @@ export const ClosedLoopFeedbackModal: React.FC<ClosedLoopFeedbackModalProps> = (
             <div>
               <div className="font-semibold text-blue-500">{activeLine.name}</div>
               <div className={`text-[11px] mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                Active Board: <strong className={isDark ? 'text-slate-200' : 'text-slate-800'}>{currentBoard.name}</strong> ({currentBoard.modelCode})
+                Active Board: <strong className={isDark ? 'text-slate-200' : 'text-slate-800'}>{currentBoard.model}</strong> ({currentBoard.barcode})
               </div>
             </div>
 

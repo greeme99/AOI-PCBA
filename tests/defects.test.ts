@@ -29,3 +29,19 @@ test('툼스톤 규격은 레시피 각도를 따르고, 다른 결함은 원래
   assert.equal(specLabel({ type: 'TOMBSTONE', standardLimit: 'Max Lift Angle: 12 deg' } as any, recipe), 'Max Lift Angle: 5.0 deg (레시피)');
   assert.equal(specLabel({ type: 'SOLDER_BRIDGE', standardLimit: 'Max 0um' } as any, recipe), 'Max 0um');
 });
+
+test('리워크 메모와 예시 진단이 결함 유형을 따른다', async () => {
+  const { defaultReworkNote } = await import('../src/lib/defects.ts');
+  const { fallbackDiagnosis } = await import('../src/lib/aiFallback.ts');
+  assert.match(defaultReworkNote('POLARITY_REVERSED'), /캐소드/);
+  assert.doesNotMatch(defaultReworkNote('POLARITY_REVERSED'), /브리지/);
+  const t = fallbackDiagnosis({ type: 'TOMBSTONE', description: 'x' });
+  assert.equal(t.rootCauseSMT.primaryStage, 'Reflow Soldering');
+  assert.doesNotMatch(t.opticalDetectionTuning + t.reworkInstruction + t.rootCauseSMT.contributingFactors.join(), /브리지|스퀴지/);
+});
+
+test('솔더볼·리드 들림 측정값 표기', async () => {
+  const { measuredLabel } = await import('../src/lib/defects.ts');
+  assert.equal(measuredLabel({ type: 'SOLDER_BALL', measuredSolderHeight: 80 }), '솔더볼 지름 80 µm');
+  assert.equal(measuredLabel({ type: 'LIFTED_LEAD', measuredSolderHeight: 32 }), '리드 들림 32 µm');
+});

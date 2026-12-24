@@ -483,7 +483,7 @@ app.post("/api/defect-db/restore", (req, res) => {
     return res.status(409).json({ success: false, error: "서버에 이미 새 기록이 있어 되살리지 않았습니다." });
   }
   const result = sanitizeRestore(req.body);
-  if (!result.ok) return res.status(400).json({ success: false, error: result.error });
+  if ("error" in result) return res.status(400).json({ success: false, error: result.error });
   defectLearningDB.splice(0, defectLearningDB.length, ...(result.records as unknown as DefectDBRecord[]));
   modelMetrics = { ...modelMetrics, ...result.metrics, totalSamplesTrained: defectLearningDB.length, lastDelta: undefined };
   res.json({ success: true, message: `학습 DB ${defectLearningDB.length}건을 되살렸습니다.`, totalRecords: defectLearningDB.length, metrics: modelMetrics });

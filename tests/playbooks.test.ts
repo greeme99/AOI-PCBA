@@ -370,7 +370,7 @@ test('학습 DB 저장본: 서버 재시작 뒤에만 되살리고, 잘못된 �
   const metrics = { currentModelVersion: 'AOI-Vision-Core-v2.5.5', detectionRate: 99.5, falseCallRate: 0.33, escapeRatePpm: 10 };
   const ok = sanitizeRestore({ records: [rec], metrics });
   assert.ok(ok.ok);
-  if (ok.ok) {
+  if ('records' in ok) {
     assert.equal('extra' in ok.records[0], false);
     assert.deepEqual(ok.records[0].measuredMetrics, { leadCoplanarityUm: 32 });
     assert.equal(ok.metrics.currentModelVersion, 'AOI-Vision-Core-v2.5.5');

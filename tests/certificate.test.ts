@@ -34,3 +34,10 @@ test('수량·FPY·DPMO는 라인 실적에서, 발행번호·일시는 발행 �
   assert.equal(c.certificateNo, 'COA-20261224-LOT-1');
   assert.equal(c.issueDate, '2026-12-24 08:30:00 (KST)');
 });
+
+test('3D 측정치에 실제 결함 핀이 먼저 실린다', async () => {
+  const { SAMPLE_BOARDS } = await import('../src/mock/pcbData.ts');
+  const c = buildCertificate(SAMPLE_BOARDS['ECU-2026-AUTO'], { solderJointSamples: [{ pad: 'X', heightUm: 1, volumePct: 1, wettingAngleDeg: 1, result: 'PASS' }] } as any, 1);
+  assert.deepEqual(c.solderJointSamples.slice(0, 2).map((s) => [s.pad, s.heightUm, s.result]), [['U1-Pin18', 184, 'FAIL'], ['U1-Pin19', 180, 'FAIL']]);
+  assert.equal(c.solderJointSamples[2].pad, 'X');
+});

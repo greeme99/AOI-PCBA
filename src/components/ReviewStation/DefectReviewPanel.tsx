@@ -303,7 +303,12 @@ export const DefectReviewPanel: React.FC<DefectReviewPanelProps> = ({
         )}
 
         {activeTab === 'laserProfile' && (
-          <LaserProfileGauge defect={selectedDefect} ipcClass={ipcClass} themeMode={themeMode} />
+          <LaserProfileGauge
+            defect={selectedDefect}
+            ipcClass={ipcClass}
+            themeMode={themeMode}
+            component={selectedDefect ? board.components.find((c) => c.id === selectedDefect.componentId) : null}
+          />
         )}
 
         {activeTab === 'mesTrace' && <MESTraceabilityLog themeMode={themeMode} />}

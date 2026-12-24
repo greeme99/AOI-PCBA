@@ -271,7 +271,7 @@ export const SAMPLE_BOARDS: Record<string, PCBBoard> = {
         title: 'Small Solder Ball near C35',
         description: 'C35 패드 옆에 지름 약 0.08mm의 솔더볼 1개. 도체 간 절연 거리는 확보되어 있어 기능 영향은 낮습니다.',
         measuredOffset: { x: 0.01, y: 0.00, theta: 0.2 },
-        measuredSolderHeight: 102,
+        measuredSolderHeight: 80, // 솔더볼 지름(µm). 설명의 0.08mm와 같은 값
         standardLimit: 'Max Solder Ball: 0.13mm, Min Clearance 0.13mm',
         ipcClause: 'IPC-A-610H 5.2.7.2 Solder Balls',
         reviewStatus: 'PENDING',
@@ -513,7 +513,7 @@ export const SAMPLE_BOARDS: Record<string, PCBBoard> = {
         title: 'Lifted Lead / Coplanarity Exceeded (QFN pin 6)',
         description: '모서리 리드가 PCB 패드 면에서 32µm 들렸습니다. 3D 위상 측정 높이로 볼 때 젖음이 부족합니다.',
         measuredOffset: { x: 0.02, y: 0.01, theta: 0.3 },
-        measuredSolderHeight: 22,
+        measuredSolderHeight: 32, // 리드 들림(µm). 설명의 32µm와 같은 값, 규격 25µm 초과
         standardLimit: 'Max Coplanarity: 25um',
         ipcClause: 'IPC-A-610H 7.3.4 Lead Coplanarity',
         reviewStatus: 'PENDING',

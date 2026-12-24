@@ -25,6 +25,7 @@ import {
   ThemeMode,
   ReworkActionRecord,
 } from '../../types/aoi';
+import { defaultReworkNote } from '../../lib/defects';
 
 interface ReworkRepairStationModalProps {
   isOpen: boolean;
@@ -50,7 +51,11 @@ export const ReworkRepairStationModal: React.FC<ReworkRepairStationModalProps> =
   const [solderAlloy, setSolderAlloy] = useState<string>('SAC305 (Sn96.5/Ag3.0/Cu0.5 Lead-Free)');
   const [fluxType, setFluxType] = useState<string>('ROL0 No-Clean Synthetic Flux');
   const [operatorId, setOperatorId] = useState<string>('TECH-REWORK-402');
-  const [operatorNotes, setOperatorNotes] = useState<string>('1.5mm 흡착 브레이드로 솔더 브리지를 제거하고 SAC305 와이어로 접합부를 재솔더링함.');
+  const [operatorNotes, setOperatorNotes] = useState<string>(() => (defect ? defaultReworkNote(defect.type) : ''));
+  // 다른 결함으로 창을 다시 열면 메모도 그 결함 유형에 맞춘다
+  useEffect(() => {
+    if (defect) setOperatorNotes(defaultReworkNote(defect.type));
+  }, [defect?.id]);
   const [isHeating, setIsHeating] = useState<boolean>(false);
   const [timerSeconds, setTimerSeconds] = useState<number>(0);
   const [isTimerRunning, setIsTimerRunning] = useState<boolean>(false);
@@ -523,7 +528,7 @@ export const ReworkRepairStationModal: React.FC<ReworkRepairStationModalProps> =
                     <span>Precision Solder Fillet Rebuild</span>
                   </div>
                   <p className="text-xs text-slate-400 leading-relaxed">
-                    Form clean concave solder fillets with wetting angle &lt; 90° and lead coplanarity &lt; 50um in compliance with IPC-A-610 Class 3.
+                    IPC-A-610 Class 3에 맞게 젖음각 90° 미만, 리드 동일 평면도 50µm 미만의 오목한 필렛을 만드세요.
                   </p>
 
                   <div className="space-y-2 pt-2 text-xs">

@@ -401,6 +401,8 @@ export const QualityCertificateModal: React.FC<QualityCertificateModalProps> = (
                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
                       s.result === 'PASS'
                         ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
+                        : s.result === 'FAIL'
+                        ? 'bg-rose-500/10 text-rose-500 border border-rose-500/20'
                         : 'bg-amber-500/10 text-amber-500 border border-amber-500/20'
                     }`}>
                       {s.result}

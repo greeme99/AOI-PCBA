@@ -6,18 +6,21 @@ import {
   AlertTriangle,
   Compass,
 } from 'lucide-react';
-import { InspectionDefect, ThemeMode, IPCClass } from '../../types/aoi';
+import { InspectionDefect, ThemeMode, IPCClass, PCBComponent } from '../../types/aoi';
 
 interface LaserProfileGaugeProps {
   defect: InspectionDefect | null;
   ipcClass: IPCClass;
   themeMode?: ThemeMode;
+  /** 결함이 난 부품. 핀별 3D 측정값(solderJoints)이 있으면 결함 핀을 표로 보여 준다 */
+  component?: PCBComponent | null;
 }
 
 export const LaserProfileGauge: React.FC<LaserProfileGaugeProps> = ({
   defect,
   ipcClass,
   themeMode = 'dark',
+  component,
 }) => {
   const isDark = themeMode === 'dark';
 
@@ -194,6 +197,39 @@ export const LaserProfileGauge: React.FC<LaserProfileGaugeProps> = ({
           <span className="text-[10px] text-slate-500">Limit: &lt; 50 µm</span>
         </div>
       </div>
+
+      {/* 결함 핀별 3D 측정값 (부품에 핀별 데이터가 있을 때) */}
+      {(() => {
+        const pins = (component?.solderJoints ?? []).filter((j) => j.status === 'DEFECT');
+        if (pins.length === 0) return null;
+        return (
+          <div className={`rounded-lg border text-xs overflow-hidden ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
+            <div className={`px-2.5 py-1.5 font-semibold ${isDark ? 'bg-slate-950 text-slate-300' : 'bg-slate-50 text-slate-600'}`}>
+              결함 핀별 측정값 ({component?.refDes})
+            </div>
+            <table className="w-full">
+              <thead>
+                <tr className={isDark ? 'text-slate-400' : 'text-slate-500'}>
+                  <th className="text-left px-2.5 py-1 font-medium">Pin</th>
+                  <th className="text-right px-2.5 py-1 font-medium">높이</th>
+                  <th className="text-right px-2.5 py-1 font-medium">목표</th>
+                  <th className="text-right px-2.5 py-1 font-medium">체적</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pins.map((j) => (
+                  <tr key={j.padIndex} className={`border-t ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
+                    <td className="px-2.5 py-1 font-mono">#{j.padIndex}</td>
+                    <td className="px-2.5 py-1 text-right font-mono text-rose-500 font-bold">{j.heightMicrons} µm</td>
+                    <td className="px-2.5 py-1 text-right font-mono">{j.targetHeightMicrons} µm</td>
+                    <td className="px-2.5 py-1 text-right font-mono text-rose-500 font-bold">{j.volumePercentage}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        );
+      })()}
 
       {/* IPC Standard Fillet Clause Banner */}
       <div

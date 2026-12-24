@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { SMTLineStatus, ThemeMode } from '../../types/aoi';
 import { SPC_SAMPLE_SERIES, PARETO_DEFECT_DATA } from '../../mock/pcbData';
-import { seriesCapability, SPEC_LIMITS } from '../../lib/spc';
+import { seriesCapability, SPEC_LIMITS, controlLimits } from '../../lib/spc';
 
 interface SPCDashboardProps {
   activeLine: SMTLineStatus;
@@ -41,6 +41,9 @@ export const SPCDashboard: React.FC<SPCDashboardProps> = ({
   // Compute Cp & Cpk (성적서와 같은 계산: src/lib/spc.ts)
   const { cp, cpk } = seriesCapability(SPC_SAMPLE_SERIES, activeParameter);
   const { usl, lsl } = SPEC_LIMITS[activeParameter];
+  // 선택한 항목의 관리한계·규격선을 각 점에 붙여 그린다(예전엔 X-Shift 한계를 모든 항목에 그림)
+  const limits = controlLimits(SPC_SAMPLE_SERIES, activeParameter);
+  const chartData = SPC_SAMPLE_SERIES.map((p) => ({ ...p, cl: limits.cl, ucl: limits.ucl, lcl: limits.lcl, usl, lsl }));
 
   return (
     <div
@@ -244,7 +247,7 @@ export const SPCDashboard: React.FC<SPCDashboardProps> = ({
 
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={SPC_SAMPLE_SERIES} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
+              <LineChart data={chartData} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke={isDark ? '#334155' : '#e2e8f0'} />
                 <XAxis dataKey="timestamp" stroke={isDark ? '#94a3b8' : '#64748b'} fontSize={10} />
                 <YAxis stroke={isDark ? '#94a3b8' : '#64748b'} fontSize={10} />
@@ -262,7 +265,9 @@ export const SPCDashboard: React.FC<SPCDashboardProps> = ({
 
                 <Line type="stepAfter" dataKey="ucl" name="UCL (+3σ)" stroke="#ef4444" strokeDasharray="4 4" dot={false} />
                 <Line type="stepAfter" dataKey="lcl" name="LCL (-3σ)" stroke="#ef4444" strokeDasharray="4 4" dot={false} />
-                <Line type="stepAfter" dataKey="mean" name="Center (CL)" stroke="#10b981" strokeDasharray="2 2" dot={false} />
+                <Line type="stepAfter" dataKey="cl" name="Center (CL)" stroke="#10b981" strokeDasharray="2 2" dot={false} />
+                <Line type="stepAfter" dataKey="usl" name="USL (규격 상한)" stroke="#f59e0b" strokeWidth={1.5} dot={false} />
+                <Line type="stepAfter" dataKey="lsl" name="LSL (규격 하한)" stroke="#f59e0b" strokeWidth={1.5} dot={false} />
 
                 <Line
                   type="monotone"

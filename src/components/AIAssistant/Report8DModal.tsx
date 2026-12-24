@@ -10,6 +10,9 @@ import {
 import { PCBBoard, ThemeMode } from '../../types/aoi';
 import { normalize8D, Report8DView } from '../../lib/report8d';
 import { friendlyAiError } from '../../lib/aiError';
+import { useInspectionStore } from '../../stores/useInspectionStore';
+import { SPC_SAMPLE_SERIES } from '../../mock/pcbData';
+import { seriesCapability } from '../../lib/spc';
 
 interface Report8DModalProps {
   isOpen: boolean;
@@ -29,6 +32,7 @@ export const Report8DModal: React.FC<Report8DModalProps> = ({
   // AI 호출 실패 이유. 값이 있으면 예시 보고서라고 표시한다.
   const [aiError, setAiError] = useState<string | null>(null);
   const isDark = themeMode === 'dark';
+  const line = useInspectionStore((st) => st.smtLines.find((l) => l.id === board.smtLine));
 
   // Generate 8D Report via Gemini API
   const handleGenerateReport = async () => {
@@ -39,13 +43,15 @@ export const Report8DModal: React.FC<Report8DModalProps> = ({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          // 성적서·SPC 화면과 같은 라인 실적과 Cpk를 보낸다(예전엔 고정값·Cpk 1.18을 보내 AI가 다른 라인·수치를 적음)
           batchInfo: {
             batchId: board.lotNumber,
             productName: board.model,
-            inspectedCount: 1420,
-            passedCount: 1401,
-            failedCount: 19,
-            fpy: `${board.fpyAtInspection}%`,
+            smtLine: line ? `${line.id} (${line.name})` : board.smtLine,
+            inspectedCount: line?.totalInspected ?? 1420,
+            passedCount: line?.totalPass ?? 1401,
+            failedCount: line?.totalFail ?? 19,
+            fpy: `${line?.fpy ?? board.fpyAtInspection}%`,
           },
           defectsList: board.defects.map((d) => ({
             refDes: d.refDes,
@@ -53,7 +59,7 @@ export const Report8DModal: React.FC<Report8DModalProps> = ({
             severity: d.severity,
             description: d.description,
           })),
-          spcMetrics: { cpk: 1.18 },
+          spcMetrics: { cpk: Number(seriesCapability(SPC_SAMPLE_SERIES, 'shiftX').cpk.toFixed(2)) },
         }),
       });
 

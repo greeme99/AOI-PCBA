@@ -46,6 +46,21 @@ export function buildCertificate(
     smtLine: board.smtLine,
     customerName: '데모 고객사',
     complianceStatus: STATUS[board.status],
+    // 3D 측정치: 실제 결함 핀을 먼저 싣고, 나머지는 템플릿 예시로 채운다(예전엔 예시 값만 표시)
+    solderJointSamples: [
+      ...(board.components ?? []).flatMap((c) =>
+        (c.solderJoints ?? [])
+          .filter((j) => j.status === 'DEFECT')
+          .map((j) => ({
+            pad: `${c.refDes}-Pin${j.padIndex}`,
+            heightUm: j.heightMicrons,
+            volumePct: j.volumePercentage,
+            wettingAngleDeg: j.wettingAngleDeg,
+            result: 'FAIL' as const,
+          })),
+      ),
+      ...(template.solderJointSamples ?? []),
+    ].slice(0, 6),
     cpkIndex: Number(cpk.toFixed(2)),
     digitalSignatureHash: '데모 성적서 · 전자서명 없음',
     notes:

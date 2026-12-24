@@ -45,7 +45,7 @@ export const AIIntelligencePanel: React.FC<AIIntelligencePanelProps> = ({
   const [messages, setMessages] = useState<Array<{ role: 'user' | 'assistant'; content: string }>>([
     {
       role: 'assistant',
-      content: `안녕하세요. AOI-PCBA AI 어시스턴트입니다. 지금 ${board.smtLine}의 ${board.model}을(를) 보고 있습니다. SMT 공정 불량 원인, IPC-A-610 판정 기준, 리플로우 온도 프로파일, 3D AOI 레시피 조정 등을 물어보세요.`,
+      content: `안녕하세요. AOI-PCBA AI 어시스턴트입니다. 지금 ${board.smtLine}의 ${board.model} 보드를 보고 있습니다. SMT 공정 불량 원인, IPC-A-610 판정 기준, 리플로우 온도 프로파일, 3D AOI 레시피 조정 등을 물어보세요.`,
     },
   ]);
   const [chatInput, setChatInput] = useState('');

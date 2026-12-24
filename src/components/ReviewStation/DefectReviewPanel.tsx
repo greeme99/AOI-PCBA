@@ -308,10 +308,11 @@ export const DefectReviewPanel: React.FC<DefectReviewPanelProps> = ({
             ipcClass={ipcClass}
             themeMode={themeMode}
             component={selectedDefect ? board.components.find((c) => c.id === selectedDefect.componentId) : null}
+            coplanarityMaxUm={recipe?.algorithms.coplanarityMaxUm}
           />
         )}
 
-        {activeTab === 'mesTrace' && <MESTraceabilityLog themeMode={themeMode} />}
+        {activeTab === 'mesTrace' && <MESTraceabilityLog themeMode={themeMode} currentBoard={board} />}
       </div>
 
       {/* Operator Disposition Actions Footer */}

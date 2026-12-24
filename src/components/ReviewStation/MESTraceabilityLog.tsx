@@ -9,7 +9,8 @@ import {
   Clock,
   Barcode,
 } from 'lucide-react';
-import { ThemeMode, ReviewStatus } from '../../types/aoi';
+import { ThemeMode, ReviewStatus, PCBBoard } from '../../types/aoi';
+import { mesEntryFromBoard } from '../../lib/boards';
 
 interface MESLogEntry {
   serialNumber: string;
@@ -95,16 +96,24 @@ const INITIAL_MES_LOGS: MESLogEntry[] = [
 
 interface MESTraceabilityLogProps {
   themeMode?: ThemeMode;
+  /** 지금 보고 있는 보드. 이력 맨 위에 넣는다 */
+  currentBoard?: PCBBoard;
 }
 
 export const MESTraceabilityLog: React.FC<MESTraceabilityLogProps> = ({
   themeMode = 'dark',
+  currentBoard,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'PASS' | 'FAIL' | 'REWORK'>('ALL');
   const isDark = themeMode === 'dark';
 
-  const filteredLogs = INITIAL_MES_LOGS.filter((log) => {
+  // 지금 보드를 맨 위에, 같은 모델의 이전 이력만 그 아래에 둔다(이전에는 어떤 보드를 봐도 ECU 고정 로그 5건이었다).
+  const currentEntry = currentBoard ? mesEntryFromBoard(currentBoard) : null;
+  const history = currentBoard ? INITIAL_MES_LOGS.filter((l) => l.model === currentBoard.model) : INITIAL_MES_LOGS;
+  const allLogs: MESLogEntry[] = currentEntry ? [currentEntry, ...history] : history;
+
+  const filteredLogs = allLogs.filter((log) => {
     const matchesSearch =
       log.serialNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
       log.lotNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||

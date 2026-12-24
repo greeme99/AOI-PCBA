@@ -14,6 +14,8 @@ interface LaserProfileGaugeProps {
   themeMode?: ThemeMode;
   /** 결함이 난 부품. 핀별 3D 측정값(solderJoints)이 있으면 결함 핀을 표로 보여 준다 */
   component?: PCBComponent | null;
+  /** 레시피의 리드 동일평면도 한계(µm). 없으면 50 */
+  coplanarityMaxUm?: number;
 }
 
 export const LaserProfileGauge: React.FC<LaserProfileGaugeProps> = ({
@@ -21,6 +23,7 @@ export const LaserProfileGauge: React.FC<LaserProfileGaugeProps> = ({
   ipcClass,
   themeMode = 'dark',
   component,
+  coplanarityMaxUm = 50,
 }) => {
   const isDark = themeMode === 'dark';
 
@@ -47,6 +50,10 @@ export const LaserProfileGauge: React.FC<LaserProfileGaugeProps> = ({
   // X: 20 -> 260
   const points = [];
   const targetH = 110; // Nominal 110 um
+  // 리드 들림은 measuredSolderHeight가 들린 높이(µm)다. 필렛 높이가 아니라 동일평면도로 판정한다.
+  const isLifted = defect.type === 'LIFTED_LEAD';
+  const coplanarityUm = isLifted ? measuredH : 12.4;
+  const coplanarityPass = coplanarityUm <= coplanarityMaxUm;
   const baselineY = 80;
 
   for (let x = 20; x <= 260; x += 6) {
@@ -170,9 +177,9 @@ export const LaserProfileGauge: React.FC<LaserProfileGaugeProps> = ({
             isDark ? 'bg-slate-950 border-slate-800' : 'bg-slate-50 border-slate-200'
           }`}
         >
-          <span className={isDark ? 'text-slate-400' : 'text-slate-500'}>Fillet Height:</span>
+          <span className={isDark ? 'text-slate-400' : 'text-slate-500'}>{isLifted ? 'Lead Lift:' : 'Fillet Height:'}</span>
           <span className="font-mono font-bold text-sm text-blue-500">{measuredH} µm</span>
-          <span className="text-[10px] text-slate-500">Nominal: {targetH} µm</span>
+          <span className="text-[10px] text-slate-500">{isLifted ? '패드 면에서 들린 높이' : `Nominal: ${targetH} µm`}</span>
         </div>
 
         <div
@@ -193,8 +200,8 @@ export const LaserProfileGauge: React.FC<LaserProfileGaugeProps> = ({
           }`}
         >
           <span className={isDark ? 'text-slate-400' : 'text-slate-500'}>Coplanarity:</span>
-          <span className="font-mono font-bold text-sm text-emerald-500">12.4 µm</span>
-          <span className="text-[10px] text-slate-500">Limit: &lt; 50 µm</span>
+          <span className={`font-mono font-bold text-sm ${coplanarityPass ? 'text-emerald-500' : 'text-rose-500'}`}>{coplanarityUm} µm</span>
+          <span className="text-[10px] text-slate-500">Limit: ≤ {coplanarityMaxUm} µm</span>
         </div>
       </div>
 

@@ -7,7 +7,13 @@ import { INITIAL_AUTOTUNE_RUNS, INITIAL_NOZZLES } from '../src/mock/autotunePdmD
 import { capability, seriesCapability, SPEC_LIMITS, controlLimits } from '../src/lib/spc.ts';
 import { measuredLabel, specLabel } from '../src/lib/defects.ts';
 import { buildCertificate } from '../src/lib/certificate.ts';
-import { boardStatusFromDefects } from '../src/lib/boards.ts';
+import { boardStatusFromDefects, mesEntryFromBoard } from '../src/lib/boards.ts';
+import { parseCentroidCsv, SAMPLE_CENTROID_CSV } from '../src/lib/cadImport.ts';
+import { buildAutoTeachRecipe, recipeChanges } from '../src/lib/autoTeach.ts';
+import { anomaliesForBoard, anomaliesAbove, goldenSimilarity } from '../src/lib/anomaly.ts';
+import { trainMetrics } from '../src/lib/learning.ts';
+import { INITIAL_ENSEMBLE_STATE } from '../src/mock/certificateAndEnsembleData.ts';
+import { INITIAL_LINE_OEE } from '../src/mock/pcbData.ts';
 
 const ROUTES = ['/inspection', '/recipe', '/analytics/spc', '/analytics/fleet', '/analytics/anomaly', '/analytics/autotune', '/analytics/pdm', '/analytics/ensemble'];
 const MODALS = ['component-inspector', 'gerber-bom', 'report-8d', 'rework-station', 'auto-teaching', 'smartphone-camera', 'closed-loop', 'defect-learning', 'quality-certificate'];
@@ -29,7 +35,8 @@ const active = (board: typeof ecu) => board.defects.filter((d) => !['FALSE_CALL'
 test('사례 ID가 유일하고, 모든 경로가 실제 라우트나 창으로 이어진다', () => {
   const ids = [...PLAYBOOKS.map((p) => p.id), ...scenarios.map((s) => s.id)];
   assert.equal(new Set(ids).size, ids.length);
-  assert.equal(scenarios.length, 8);
+  assert.equal(scenarios.length, 16);
+  for (const pb of PLAYBOOKS) assert.equal(pb.chapters.reduce((n, ch) => n + ch.scenarios.length, 0), 8, pb.code);
   for (const s of scenarios) {
     assert.ok(s.path.length > 0, s.id);
     for (const p of s.path) {
@@ -165,4 +172,118 @@ test('관리한계: 솔더 높이 CL은 0이 아니고, 이탈점은 17:28 한 �
   assert.ok(lim.cl > 100 && lim.cl < 120);
   assert.deepEqual(SPC_SAMPLE_SERIES.filter((p) => p.solderHeight > lim.ucl || p.solderHeight < lim.lcl).map((p) => p.timestamp), ['17:28:00']);
   assert.deepEqual(controlLimits(SPC_SAMPLE_SERIES, 'shiftX'), { cl: 0, ucl: 0.06, lcl: -0.06 });
+});
+
+// ---------------- Playbook-02 ----------------
+
+test('PB2-01 CAD 불러오기는 결함 없이 부품만 만든다', () => {
+  const s = byId('PB2-01');
+  const parts = parseCentroidCsv(SAMPLE_CENTROID_CSV);
+  assert.equal(String(parts.length), s.figures.parts);
+  assert.equal(s.figures.defects, '0');
+  // 회전값은 실장 각도다(측정된 툼스톤 38.4°·틀어짐 8.5°가 들어가면 안 된다)
+  assert.deepEqual(parts.map((p) => p.rotation), [0, 0, 0, 90, 180]);
+});
+
+test('PB2-02 오토티칭 레시피는 ECU Rev 3.4보다 7개 기준이 느슨하다', () => {
+  const s = byId('PB2-02');
+  const current = INITIAL_RECIPES['ECU-2026-AUTO'];
+  const next = buildAutoTeachRecipe('ECU-2026-AUTO', '6_SIGMA');
+  const changes = recipeChanges(current, next);
+  assert.equal(String(changes.length), s.figures.changes);
+  assert.equal(String(changes.filter((c) => c.looser).length), s.figures.looser);
+  assert.equal(`${current.algorithms.solderBridgeThreshold} → ${next.algorithms.solderBridgeThreshold}`, s.figures.bridge);
+  assert.equal(`${current.algorithms.placementToleranceMm} → ${next.algorithms.placementToleranceMm}`, s.figures.shift);
+  // 미리보기와 배포가 같은 툼스톤 각을 쓴다
+  assert.equal(next.algorithms.tombstoneMaxAngleDeg, 5);
+  // 레시피가 없는 신규 모델은 바뀌는 값이 없다
+  assert.equal(recipeChanges(undefined, next).length, 0);
+});
+
+test('PB2-03 앙상블 초기값과 골든 보드 SNR 평균', () => {
+  const s = byId('PB2-03');
+  const st = INITIAL_ENSEMBLE_STATE;
+  assert.equal(String(st.samples.length), s.figures.samples);
+  const snr = st.samples.reduce((a, x) => a + x.snrDb, 0) / st.samples.length;
+  assert.equal(snr.toFixed(1), s.figures.snrMean);
+  assert.ok(s.figures.glare.startsWith(String(st.glareArtifactReductionPct)));
+  assert.ok(s.figures.edge.startsWith(String(st.solderEdgeGradientGainPct)));
+  assert.ok(s.figures.coverage.startsWith(String(st.confidenceCoverage)));
+  assert.equal(Math.min(...st.samples.map((x) => x.snrDb)), 46.8);
+});
+
+test('PB2-04 컷오프 70이면 CRITICAL 스크래치를 놓친다', () => {
+  const s = byId('PB2-04');
+  const all = anomaliesForBoard('ECU-2026-AUTO');
+  const at35 = anomaliesAbove(all, 35);
+  const at70 = anomaliesAbove(all, 70);
+  assert.equal(String(at35.length), s.figures.count35);
+  assert.equal(goldenSimilarity(at35).toFixed(1), s.figures.sim35);
+  assert.equal(String(at70.length), s.figures.count70);
+  assert.equal(goldenSimilarity(at70).toFixed(1), s.figures.sim70);
+  const critical = all.filter((a) => a.severity === 'CRITICAL');
+  assert.equal(String(Math.min(...critical.map((a) => a.anomalyScore))), s.figures.criticalScore);
+  assert.ok(critical.every((a) => !at70.includes(a)));
+  // 설명에 나오는 부품은 ECU 보드에 실제로 있다
+  const refs = new Set(ecu.components.map((c) => c.refDes));
+  for (const a of all) for (const m of a.description.matchAll(/\b([UCRDQLYJ]\d+)\b/g)) assert.ok(refs.has(m[1]), `${a.id} ${m[1]}`);
+  // 데이터가 없는 모델은 이상 없음
+  assert.equal(anomaliesForBoard('PWR-INV-V2').length, 0);
+});
+
+test('PB2-05 QFN 리드 들림은 레시피 동일평면도 한계를 넘는다', () => {
+  const s = byId('PB2-05');
+  const iot = SAMPLE_BOARDS['IOT-5G-COMM'];
+  const d = defect(iot, 'DEF-102');
+  assert.equal(measuredLabel(d), s.figures.measured);
+  const limit = INITIAL_RECIPES['IOT-5G-COMM'].algorithms.coplanarityMaxUm;
+  assert.equal(String(limit), s.figures.limit);
+  assert.equal(String(d.measuredSolderHeight - limit), s.figures.over);
+  assert.equal(INITIAL_RECIPES['ECU-2026-AUTO'].algorithms.coplanarityMaxUm, 35);
+});
+
+test('PB2-06 Fleet OEE와 모델별 배포 대상', () => {
+  const s = byId('PB2-06');
+  const ids = INITIAL_SMT_LINES.map((l) => l.id);
+  const avg = ids.reduce((a, id) => a + INITIAL_LINE_OEE[id].oeeTotalPct, 0) / ids.length;
+  assert.equal(avg.toFixed(1), s.figures.fleetOee);
+  const l3 = INITIAL_LINE_OEE['LINE-03'];
+  assert.equal(String(l3.oeeTotalPct), s.figures.line3Oee);
+  assert.equal(l3.availabilityPct.toFixed(1), s.figures.line3A);
+  assert.equal(l3.performancePct.toFixed(1), s.figures.line3P);
+  assert.equal(l3.qualityPct.toFixed(1), s.figures.line3Q);
+  assert.equal(((l3.availabilityPct * l3.performancePct * l3.qualityPct) / 10000).toFixed(1), s.figures.line3Oee);
+  assert.equal(String(l3.defectCount), s.figures.line3Defects);
+  const lowest = ids.reduce((a, b) => (INITIAL_LINE_OEE[a].oeeTotalPct <= INITIAL_LINE_OEE[b].oeeTotalPct ? a : b));
+  assert.equal(lowest, 'LINE-03');
+  const targets = INITIAL_SMT_LINES.filter((l) => l.currentModel === 'PWR-INV-V2').map((l) => l.id);
+  assert.equal(targets.join(','), s.figures.targets);
+  assert.equal(INITIAL_LINE_OEE['LINE-03'].unplannedDowntimeMin, 25);
+});
+
+test('PB2-07 MES 맨 위 줄은 지금 보드다', () => {
+  const s = byId('PB2-07');
+  const e = mesEntryFromBoard(ecu);
+  assert.ok(e);
+  assert.equal(e!.serialNumber, s.figures.serial);
+  assert.equal(e!.status, s.figures.status);
+  assert.equal(String(e!.defectCount), s.figures.defectCount);
+  // 가성불량은 결함 수에서 빠지고, 검사 전 보드는 이력이 없다
+  const fc = { ...ecu, defects: ecu.defects.map((d, i) => (i === 0 ? { ...d, reviewStatus: 'FALSE_CALL' as const } : d)) };
+  assert.equal(mesEntryFromBoard(fc)!.defectCount, 5);
+  assert.equal(mesEntryFromBoard({ ...ecu, status: 'INSPECTING' }), null);
+});
+
+test('PB2-08 재학습은 새 샘플이 있을 때만 지표를 바꾼다', () => {
+  const s = byId('PB2-08');
+  const base = { currentModelVersion: 'AOI-Vision-Core-v2.5.4', detectionRate: 99.42, falseCallRate: 0.38, escapeRatePpm: 12 };
+  const once = trainMetrics(base, 1);
+  assert.equal(`${base.detectionRate} → ${once.detectionRate}`, s.figures.recall);
+  assert.equal(`${base.falseCallRate} → ${once.falseCallRate}`, s.figures.falseCall);
+  assert.equal(`${base.escapeRatePpm} → ${once.escapeRatePpm}`, s.figures.escape);
+  assert.equal(once.currentModelVersion, s.figures.version);
+  const again = trainMetrics(once, 0);
+  assert.equal(again.detectionRate, once.detectionRate);
+  assert.equal(again.falseCallRate, once.falseCallRate);
+  assert.equal(again.currentModelVersion, once.currentModelVersion);
 });

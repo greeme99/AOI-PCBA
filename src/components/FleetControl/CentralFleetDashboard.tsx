@@ -46,7 +46,10 @@ export const CentralFleetDashboard: React.FC<CentralFleetDashboardProps> = ({
   const [selectedFleetLine, setSelectedFleetLine] = useState<string>(activeLineId);
   const [interlockModalLine, setInterlockModalLine] = useState<string | null>(null);
   const [broadcastRecipeModel, setBroadcastRecipeModel] = useState<string>('ECU-2026-AUTO');
-  const [targetLinesForSync, setTargetLinesForSync] = useState<string[]>(['LINE-01', 'LINE-02', 'LINE-03']);
+  // 레시피는 모델 전용이다. 같은 모델을 생산 중인 라인만 대상으로 고른다(이전에는 다른 모델 라인 3개가 기본 선택됐다).
+  const linesForModel = (model: string) => lines.filter((l) => l.currentModel === model).map((l) => l.id);
+  const [targetLinesForSync, setTargetLinesForSync] = useState<string[]>(() => linesForModel('ECU-2026-AUTO'));
+  const broadcastRecipe = recipes[broadcastRecipeModel];
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncSuccessToast, setSyncSuccessToast] = useState<string | null>(null);
 
@@ -335,7 +338,7 @@ export const CentralFleetDashboard: React.FC<CentralFleetDashboardProps> = ({
 
                           <div>
                             <div className="flex justify-between text-[10px] text-slate-400">
-                              <span>품질 직통율 (FPY Quality):</span>
+                              <span>양품률 (OEE Quality):</span>
                               <strong className="text-emerald-400">{lineOEE.qualityPct}%</strong>
                             </div>
                             <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden mt-0.5">
@@ -418,24 +421,32 @@ export const CentralFleetDashboard: React.FC<CentralFleetDashboardProps> = ({
                   <label className="text-[11px] font-bold text-slate-400 block mb-1">배포할 마스터 레시피 모델:</label>
                   <select
                     value={broadcastRecipeModel}
-                    onChange={(e) => setBroadcastRecipeModel(e.target.value)}
+                    onChange={(e) => {
+                      setBroadcastRecipeModel(e.target.value);
+                      setTargetLinesForSync(linesForModel(e.target.value));
+                    }}
                     className={`w-full px-3 py-2 text-xs rounded-xl border focus:outline-none ${
                       isDark ? 'bg-slate-900 border-slate-700 text-slate-200' : 'bg-slate-50 border-slate-300 text-slate-800'
                     }`}
                   >
-                    <option value="ECU-2026-AUTO">ECU-2026-AUTO (Rev 4.2 - Automotive Class 3)</option>
-                    <option value="PHONE-MB-2026">PHONE-MB-2026 (Rev 2.1 - High-Density 0201)</option>
-                    <option value="SERVER-BLADE-V4">SERVER-BLADE-V4 (Rev 5.0 - Multi-BGA)</option>
+                    {Object.values(recipes).map((r) => (
+                      <option key={r.modelName} value={r.modelName}>
+                        {r.modelName} ({r.version} · {r.ipcClass.split(' (')[0]})
+                      </option>
+                    ))}
                   </select>
                 </div>
 
                 <div>
                   <label className="text-[11px] font-bold text-slate-400 block mb-1.5">동기화 대상 라인 선택:</label>
                   <div className="space-y-2">
-                    {lines.map((l) => (
+                    {lines.map((l) => {
+                      const modelMismatch = l.currentModel !== broadcastRecipeModel;
+                      return (
                       <label
                         key={l.id}
-                        className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer text-xs ${
+                        title={modelMismatch ? `${l.currentModel} 생산 라인이라 ${broadcastRecipeModel} 레시피를 배포할 수 없습니다` : undefined}
+                        className={`flex items-center justify-between p-3 rounded-xl border text-xs ${modelMismatch ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'} ${
                           targetLinesForSync.includes(l.id)
                             ? isDark
                               ? 'bg-blue-950/30 border-blue-500 text-blue-300'
@@ -449,6 +460,7 @@ export const CentralFleetDashboard: React.FC<CentralFleetDashboardProps> = ({
                           <input
                             type="checkbox"
                             checked={targetLinesForSync.includes(l.id)}
+                            disabled={modelMismatch}
                             onChange={(e) => {
                               if (e.target.checked) {
                                 setTargetLinesForSync([...targetLinesForSync, l.id]);
@@ -460,9 +472,12 @@ export const CentralFleetDashboard: React.FC<CentralFleetDashboardProps> = ({
                           />
                           <span className="font-bold">{l.name}</span>
                         </div>
-                        <span className="font-mono text-[11px] text-slate-400">현재 버전: {oeeData[l.id]?.currentRecipeVersion || 'v2.4.9'}</span>
+                        <span className="font-mono text-[11px] text-slate-400">
+                          {modelMismatch ? `모델 다름: ${l.currentModel}` : `현재 버전: ${oeeData[l.id]?.currentRecipeVersion || 'v2.4.9'}`}
+                        </span>
                       </label>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
 
@@ -489,17 +504,19 @@ export const CentralFleetDashboard: React.FC<CentralFleetDashboardProps> = ({
               <div className="space-y-2.5 text-xs">
                 <div className={`p-3 rounded-xl border ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
                   <span className="text-[11px] font-bold text-slate-400 block">QFP / BGA 솔더 브릿지 감지 임계치</span>
-                  <span className="font-mono font-extrabold text-cyan-400 text-sm">Gap Threshold: 45 µm (Class 3 엄격 기준)</span>
+                  <span className="font-mono font-extrabold text-cyan-400 text-sm">Threshold: {broadcastRecipe?.algorithms.solderBridgeThreshold ?? '-'}% · 동일평면도 {broadcastRecipe?.algorithms.coplanarityMaxUm ?? '-'} µm</span>
                 </div>
 
                 <div className={`p-3 rounded-xl border ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
                   <span className="text-[11px] font-bold text-slate-400 block">0402 / 0201 칩 톰스톤 기립 각도 컷오프</span>
-                  <span className="font-mono font-extrabold text-amber-400 text-sm">Max Angle: 6.2 deg (AEC-Q100 호환)</span>
+                  <span className="font-mono font-extrabold text-amber-400 text-sm">Max Angle: {broadcastRecipe?.algorithms.tombstoneMaxAngleDeg ?? '-'} deg</span>
                 </div>
 
                 <div className={`p-3 rounded-xl border ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
                   <span className="text-[11px] font-bold text-slate-400 block">다각 조명 프로파일</span>
-                  <span className="font-mono font-extrabold text-blue-400 text-sm">Top Coaxial (85%) + High Red (70%) + Mid Green (40%)</span>
+                  <span className="font-mono font-extrabold text-blue-400 text-sm">
+                    Top Coaxial ({broadcastRecipe?.lightingPreset.topCoaxial ?? '-'}%) + High Red ({broadcastRecipe?.lightingPreset.highRed ?? '-'}%) + Mid Green ({broadcastRecipe?.lightingPreset.midGreen ?? '-'}%)
+                  </span>
                 </div>
               </div>
             </div>

@@ -7,7 +7,8 @@ import {
   CheckCircle,
   Layers,
 } from 'lucide-react';
-import { PCBBoard, PCBComponent, ThemeMode } from '../../types/aoi';
+import { PCBBoard, ThemeMode } from '../../types/aoi';
+import { parseCentroidCsv, SAMPLE_CENTROID_CSV } from '../../lib/cadImport';
 
 interface GerberBOMModalProps {
   isOpen: boolean;
@@ -25,40 +26,13 @@ export const GerberBOMModal: React.FC<GerberBOMModalProps> = ({
   themeMode = 'dark',
 }) => {
   const [activeTab, setActiveTab] = useState<'import' | 'export'>('import');
-  const [csvContent, setCsvContent] = useState(
-    `RefDes,Package,Value,PosX_mm,PosY_mm,Rotation,Side\nU1,QFP-64,STM32F407,48.0,42.0,0,TOP\nU2,SOIC-8,TJA1051,112.0,28.0,0,TOP\nC34,0402,0.1uF,72.0,38.0,38.4,TOP\nR12,0603,10k,72.0,56.0,8.5,TOP\nD2,SOD-123,PESD2CAN,128.0,38.0,180,TOP`
-  );
+  const [csvContent, setCsvContent] = useState(SAMPLE_CENTROID_CSV);
   const [importedStatus, setImportedStatus] = useState(false);
   const isDark = themeMode === 'dark';
 
   const handleParseAndImport = () => {
     try {
-      const lines = csvContent.trim().split('\n');
-      const parsedComponents: PCBComponent[] = [];
-
-      for (let i = 1; i < lines.length; i++) {
-        const cols = lines[i].split(',');
-        if (cols.length >= 6) {
-          const refDes = cols[0].trim();
-          const pkg = cols[1].trim();
-          const val = cols[2].trim();
-          const x = parseFloat(cols[3].trim()) || 50;
-          const y = parseFloat(cols[4].trim()) || 50;
-          const rot = parseFloat(cols[5].trim()) || 0;
-
-          parsedComponents.push({
-            id: `IMP_${refDes}`,
-            refDes,
-            packageType: pkg,
-            nominalValue: val,
-            x,
-            y,
-            width: pkg.includes('QFP') ? 14 : pkg.includes('0402') ? 1.6 : 2.5,
-            height: pkg.includes('QFP') ? 14 : pkg.includes('0402') ? 0.9 : 1.5,
-            rotation: rot,
-          });
-        }
-      }
+      const parsedComponents = parseCentroidCsv(csvContent);
 
       const newBoard: PCBBoard = {
         id: `BOARD_${Date.now()}`,
@@ -68,7 +42,8 @@ export const GerberBOMModal: React.FC<GerberBOMModalProps> = ({
         lotNumber: `LOT-2026-IMP`,
         side: 'TOP',
         dimensions: { widthMm: 160, heightMm: 95 },
-        status: 'FAIL',
+        // 불러온 직후에는 아직 검사 전이다(이전에는 FAIL과 가짜 툼스톤 결함 1건을 넣었다).
+        status: 'INSPECTING',
         tactTimeSec: 14.8,
         inspectionTimestamp: new Date().toLocaleTimeString(),
         fpyAtInspection: 97.4,
@@ -80,22 +55,7 @@ export const GerberBOMModal: React.FC<GerberBOMModalProps> = ({
           fiducials: true,
         },
         components: parsedComponents,
-        defects: [
-          {
-            id: `DEF_IMP_1`,
-            componentId: parsedComponents[2]?.id || 'IMP_C34',
-            refDes: parsedComponents[2]?.refDes || 'C34',
-            type: 'TOMBSTONE',
-            severity: 'CRITICAL',
-            title: 'Tombstone Part Lift (>15 deg)',
-            description: '리플로우 후 수동 부품이 한쪽 단자 패드에서 세워졌습니다.',
-            measuredSolderHeight: 32,
-            standardLimit: 'Max Lift: 5 deg',
-            ipcClause: 'IPC-A-610H 8.3.2.9 Tombstoning',
-            reviewStatus: 'PENDING',
-            timestamp: new Date().toLocaleTimeString(),
-          },
-        ],
+        defects: [],
       };
 
       onImportCustomBoard(newBoard);

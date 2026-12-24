@@ -3,6 +3,7 @@ import path from "path";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
+import { trainMetrics, type LearningMetrics } from "./src/lib/learning";
 
 dotenv.config();
 
@@ -371,6 +372,7 @@ let modelMetrics = {
   detectionRate: 99.42, // %
   falseCallRate: 0.38, // %
   escapeRatePpm: 12, // PPM
+  lastDelta: undefined as LearningMetrics["lastDelta"],
   lastTrainedAt: new Date().toISOString(),
   weightsOptimized: [
     { parameter: "QFP_Lead_Bridge_Threshold", oldVal: 0.65, newVal: 0.88, gain: "+23%" },
@@ -486,17 +488,20 @@ app.post("/api/defect-db/train-feedback", async (_req, res) => {
       }
     });
 
-    const newDetectionRate = Math.min(99.95, Number((modelMetrics.detectionRate + 0.08).toFixed(2)));
-    const newFalseCallRate = Math.max(0.12, Number((modelMetrics.falseCallRate - 0.05).toFixed(2)));
-    const newEscapePpm = Math.max(2, modelMetrics.escapeRatePpm - 2);
+    // 새 샘플이 없으면 지표·버전을 바꾸지 않는다.
+    if (unTrainedCount === 0) {
+      modelMetrics = { ...modelMetrics, ...trainMetrics(modelMetrics, 0) };
+      return res.json({
+        success: true,
+        message: "학습할 새 샘플이 없어 모델을 바꾸지 않았습니다.",
+        metrics: modelMetrics,
+      });
+    }
 
     modelMetrics = {
       ...modelMetrics,
-      currentModelVersion: `AOI-Vision-Core-v2.${Math.floor(Date.now() / 100000 % 100)}`,
+      ...trainMetrics(modelMetrics, unTrainedCount),
       totalSamplesTrained: defectLearningDB.length,
-      detectionRate: newDetectionRate,
-      falseCallRate: newFalseCallRate,
-      escapeRatePpm: newEscapePpm,
       lastTrainedAt: new Date().toISOString(),
       weightsOptimized: [
         { parameter: "QFP_Lead_Bridge_Threshold", oldVal: 0.88, newVal: 0.94, gain: "+6.8%" },

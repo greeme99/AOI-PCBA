@@ -15,11 +15,20 @@ import {
   Check,
 } from 'lucide-react';
 import { ThemeMode, SMTLineStatus, PCBBoard } from '../../types/aoi';
-import { INITIAL_NOZZLES } from '../../mock/autotunePdmData';
+import { INITIAL_NOZZLES, INITIAL_REFLOW_ZONES, INITIAL_SQUEEGEE } from '../../mock/autotunePdmData';
+import { closedLoopPlan, offsetsToSend, type PlanItem } from '../../lib/closedLoop';
 
-// 3.4 PdM 화면과 같은 노즐 4번 데이터를 쓴다(예전에는 여기만 94.2% 정상으로 고정돼 있었다)
-const NOZZLE_4 = INITIAL_NOZZLES.find((n) => n.nozzleId === 4);
-const NOZZLE_4_PCT = NOZZLE_4 ? (NOZZLE_4.currentVacuumKPa / NOZZLE_4.ratedVacuumKPa) * 100 : 100;
+const MACHINES = [
+  { key: 'printer', title: '1. Screen Printer (SPI Closed-Loop)', sub: '인쇄 압력·정렬·스텐실 청소 주기를 보정합니다.', Icon: Layers, color: 'text-cyan-500', equipment: 'DEK-Horizon-01' },
+  { key: 'mounter', title: '2. Pick & Place Mounter', sub: '부품 실장 X/Y 위치를 보정하고 노즐 상태를 확인합니다.', Icon: Cpu, color: 'text-blue-500', equipment: 'Mounter-01' },
+  { key: 'reflow', title: '3. Reflow Oven Zones', sub: '존 온도를 보정하고 히터·팬 이상을 확인합니다.', Icon: Flame, color: 'text-amber-500', equipment: 'Reflow-Oven-01' },
+] as const;
+const KIND_LABEL: Record<PlanItem['kind'], string> = { offset: '보정값', maintenance: '정비 먼저', manual: '사람 확인' };
+const KIND_STYLE: Record<PlanItem['kind'], string> = {
+  offset: 'bg-cyan-500/15 text-cyan-400',
+  maintenance: 'bg-rose-500/15 text-rose-400',
+  manual: 'bg-amber-500/15 text-amber-400',
+};
 
 interface ClosedLoopFeedbackModalProps {
   isOpen: boolean;
@@ -41,6 +50,11 @@ export const ClosedLoopFeedbackModal: React.FC<ClosedLoopFeedbackModalProps> = (
   const isDark = themeMode === 'dark';
 
   if (!isOpen) return null;
+
+  // 3.4 PdM과 같은 설비 데이터를 쓴다(데모: PdM 화면에서 정비해도 여기에는 반영되지 않음)
+  const plan = closedLoopPlan(currentBoard, INITIAL_NOZZLES, INITIAL_REFLOW_ZONES, INITIAL_SQUEEGEE);
+  const offsetCount = offsetsToSend(plan).length;
+  const maintenanceCount = plan.filter((p) => p.kind === 'maintenance').length;
 
   const handleTransmit = () => {
     setIsTransmitting(true);
@@ -129,138 +143,47 @@ export const ClosedLoopFeedbackModal: React.FC<ClosedLoopFeedbackModalProps> = (
             </div>
           </div>
 
-          {/* 3 Machine Feedback Columns */}
+          {/* 3 Machine Feedback Columns: 지금 보드 결함 + 3.4 PdM 설비 상태로 계산 */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* 1. Screen Solder Paste Printer */}
-            <div
-              className={`p-4 rounded-xl border flex flex-col justify-between space-y-3 ${
-                isDark ? 'bg-slate-900/80 border-slate-800' : 'bg-white border-slate-200 shadow-2xs'
-              }`}
-            >
-              <div>
-                <div className="flex items-center space-x-2 mb-2">
-                  <Layers className="w-4 h-4 text-cyan-500" />
-                  <h3 className={`font-bold text-xs ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                    1. Screen Printer (SPI Closed-Loop)
-                  </h3>
-                </div>
-                <p className={`text-[11px] leading-relaxed mb-3 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  Auto-compensates stencil registration alignment based on 3D SPI volume & area variance.
-                </p>
-
-                <div className="space-y-2 font-mono text-[11px]">
-                  <div className={`p-2 rounded border ${isDark ? 'bg-slate-950 border-slate-800/80' : 'bg-slate-50 border-slate-200'}`}>
-                    <div className={isDark ? 'text-slate-400' : 'text-slate-500'}>Offset Alignment (X/Y):</div>
-                    <div className="text-cyan-400 font-bold">X: +0.012 mm / Y: -0.008 mm</div>
-                  </div>
-
-                  <div className={`p-2 rounded border ${isDark ? 'bg-slate-950 border-slate-800/80' : 'bg-slate-50 border-slate-200'}`}>
-                    <div className={isDark ? 'text-slate-400' : 'text-slate-500'}>Squeegee Pressure:</div>
-                    <div className="text-emerald-400 font-bold">+0.3 kgf/cm² (Nominal: 4.2 kgf)</div>
-                  </div>
-
-                  <div className={`p-2 rounded border ${isDark ? 'bg-slate-950 border-slate-800/80' : 'bg-slate-50 border-slate-200'}`}>
-                    <div className={isDark ? 'text-slate-400' : 'text-slate-500'}>Stencil Wiper Cycle:</div>
-                    <div className="text-amber-400 font-bold">Trigger Clean in 3 Boards (Wet/Vac/Dry)</div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-2 border-t border-slate-800/60 flex items-center justify-between text-[10px] text-emerald-500 font-semibold">
-                <span className="flex items-center">
-                  <CheckCircle2 className="w-3 h-3 mr-1" /> Printer Ready
-                </span>
-                <span className="font-mono text-slate-500">DEK-Horizon-01</span>
-              </div>
-            </div>
-
-            {/* 2. High-Speed Mounter / Pick & Place */}
-            <div
-              className={`p-4 rounded-xl border flex flex-col justify-between space-y-3 ${
-                isDark ? 'bg-slate-900/80 border-slate-800' : 'bg-white border-slate-200 shadow-2xs'
-              }`}
-            >
-              <div>
-                <div className="flex items-center space-x-2 mb-2">
-                  <Cpu className="w-4 h-4 text-blue-500" />
-                  <h3 className={`font-bold text-xs ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                    2. Pick & Place Mounter
-                  </h3>
-                </div>
-                <p className={`text-[11px] leading-relaxed mb-3 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  Real-time feeder slot X/Y/Theta micro-shift correction and nozzle vacuum health monitoring.
-                </p>
-
-                <div className="space-y-2 font-mono text-[11px]">
-                  <div className={`p-2 rounded border ${isDark ? 'bg-slate-950 border-slate-800/80' : 'bg-slate-50 border-slate-200'}`}>
-                    <div className={isDark ? 'text-slate-400' : 'text-slate-500'}>Feeder #12 (C12 0402 Cap):</div>
-                    <div className="text-amber-400 font-bold">Shift X: -0.018mm, θ: +0.22°</div>
-                  </div>
-
-                  <div className={`p-2 rounded border ${isDark ? 'bg-slate-950 border-slate-800/80' : 'bg-slate-50 border-slate-200'}`}>
-                    <div className={isDark ? 'text-slate-400' : 'text-slate-500'}>Feeder #18 (U1 QFN IC):</div>
-                    <div className={`font-bold ${NOZZLE_4?.status === 'WARNING' ? 'text-amber-500' : 'text-blue-400'}`}>
-                      Nozzle #4 Vacuum: {NOZZLE_4_PCT.toFixed(1)}% ({NOZZLE_4?.status === 'WARNING' ? 'Warning · 3.4 PdM 확인' : 'Normal'})
+            {MACHINES.map(({ key, title, sub, Icon, color, equipment }) => {
+              const rows = plan.filter((p) => p.machine === key);
+              return (
+                <div
+                  key={key}
+                  className={`p-4 rounded-xl border flex flex-col justify-between space-y-3 ${
+                    isDark ? 'bg-slate-900/80 border-slate-800' : 'bg-white border-slate-200 shadow-2xs'
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center space-x-2 mb-2">
+                      <Icon className={`w-4 h-4 ${color}`} />
+                      <h3 className={`font-bold text-xs ${isDark ? 'text-white' : 'text-slate-900'}`}>{title}</h3>
+                    </div>
+                    <p className={`text-[11px] leading-relaxed mb-3 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{sub}</p>
+                    <div className="space-y-2 text-[11px]">
+                      {rows.length === 0 && (
+                        <div className={`p-2 rounded border ${isDark ? 'bg-slate-950 border-slate-800/80 text-slate-400' : 'bg-slate-50 border-slate-200 text-slate-500'}`}>
+                          이 보드 결함에서 나온 보정값이 없습니다.
+                        </div>
+                      )}
+                      {rows.map((r, i) => (
+                        <div key={i} className={`p-2 rounded border ${isDark ? 'bg-slate-950 border-slate-800/80' : 'bg-slate-50 border-slate-200'}`}>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>{r.target}</span>
+                            <span className={`text-[10px] font-bold px-1.5 rounded ${KIND_STYLE[r.kind]}`}>{KIND_LABEL[r.kind]}</span>
+                          </div>
+                          <div className={`font-mono font-bold mt-0.5 ${r.kind === 'offset' ? 'text-cyan-400' : r.kind === 'maintenance' ? 'text-rose-400' : 'text-amber-400'}`}>{r.value}</div>
+                          <div className={`mt-0.5 ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>{r.reason}</div>
+                        </div>
+                      ))}
                     </div>
                   </div>
-
-                  <div className={`p-2 rounded border ${isDark ? 'bg-slate-950 border-slate-800/80' : 'bg-slate-50 border-slate-200'}`}>
-                    <div className={isDark ? 'text-slate-400' : 'text-slate-500'}>Feeder #24 (R8 0603 Res):</div>
-                    <div className="text-emerald-400 font-bold">Pick Rate: 99.98% (Zero Offset)</div>
+                  <div className="pt-2 border-t border-slate-800/60 flex items-center justify-end text-[10px]">
+                    <span className="font-mono text-slate-500">{equipment}</span>
                   </div>
                 </div>
-              </div>
-
-              <div className="pt-2 border-t border-slate-800/60 flex items-center justify-between text-[10px] text-emerald-500 font-semibold">
-                <span className="flex items-center">
-                  <CheckCircle2 className="w-3 h-3 mr-1" /> Mounter Synced
-                </span>
-                <span className="font-mono text-slate-500">Panasonic-NPM-D3</span>
-              </div>
-            </div>
-
-            {/* 3. Reflow Oven Thermal Profiler */}
-            <div
-              className={`p-4 rounded-xl border flex flex-col justify-between space-y-3 ${
-                isDark ? 'bg-slate-900/80 border-slate-800' : 'bg-white border-slate-200 shadow-2xs'
-              }`}
-            >
-              <div>
-                <div className="flex items-center space-x-2 mb-2">
-                  <Flame className="w-4 h-4 text-amber-500" />
-                  <h3 className={`font-bold text-xs ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                    3. Reflow Oven Zones
-                  </h3>
-                </div>
-                <p className={`text-[11px] leading-relaxed mb-3 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  Auto-adjusts convection heating zone temperatures to eliminate cold solder and tombstoning.
-                </p>
-
-                <div className="space-y-2 font-mono text-[11px]">
-                  <div className={`p-2 rounded border ${isDark ? 'bg-slate-950 border-slate-800/80' : 'bg-slate-50 border-slate-200'}`}>
-                    <div className={isDark ? 'text-slate-400' : 'text-slate-500'}>Soak Zone 4 (Flux Activate):</div>
-                    <div className="text-amber-400 font-bold">Set +2.5°C (Target: 178°C)</div>
-                  </div>
-
-                  <div className={`p-2 rounded border ${isDark ? 'bg-slate-950 border-slate-800/80' : 'bg-slate-50 border-slate-200'}`}>
-                    <div className={isDark ? 'text-slate-400' : 'text-slate-500'}>Peak Liquidus Zone 7:</div>
-                    <div className="text-cyan-400 font-bold">Set -1.5°C (Target: 243.5°C)</div>
-                  </div>
-
-                  <div className={`p-2 rounded border ${isDark ? 'bg-slate-950 border-slate-800/80' : 'bg-slate-50 border-slate-200'}`}>
-                    <div className={isDark ? 'text-slate-400' : 'text-slate-500'}>Cooling Zone 9 Slope:</div>
-                    <div className="text-emerald-400 font-bold">-3.2°C/sec (IPC-7530 Compliant)</div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-2 border-t border-slate-800/60 flex items-center justify-between text-[10px] text-emerald-500 font-semibold">
-                <span className="flex items-center">
-                  <CheckCircle2 className="w-3 h-3 mr-1" /> Oven Connected
-                </span>
-                <span className="font-mono text-slate-500">Heller-1913-MK5</span>
-              </div>
-            </div>
+              );
+            })}
           </div>
 
           {/* Success Banner */}
@@ -268,7 +191,7 @@ export const ClosedLoopFeedbackModal: React.FC<ClosedLoopFeedbackModalProps> = (
             <div className="p-3 bg-emerald-500/15 border border-emerald-500/40 rounded-xl flex items-center space-x-2 text-emerald-400 text-xs font-semibold animate-in fade-in duration-200">
               <Check className="w-4 h-4 text-emerald-400" />
               <span>
-                CFX-2591 Message successfully broadcasted to SMT Line equipment! Upstream machines calibrated.
+                보정값 {offsetCount}건을 보냈습니다(데모: 실제 설비 연동은 없습니다). 정비 항목 {maintenanceCount}건은 보정과 별도로 처리해야 합니다.
               </span>
             </div>
           )}
@@ -299,7 +222,7 @@ export const ClosedLoopFeedbackModal: React.FC<ClosedLoopFeedbackModalProps> = (
             <button
               id="transmit-cfx-btn"
               onClick={handleTransmit}
-              disabled={isTransmitting}
+              disabled={isTransmitting || offsetCount === 0}
               className="flex items-center space-x-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white rounded-lg text-xs font-bold shadow-md shadow-blue-500/20 transition-all cursor-pointer"
             >
               {isTransmitting ? (
@@ -310,7 +233,7 @@ export const ClosedLoopFeedbackModal: React.FC<ClosedLoopFeedbackModalProps> = (
               ) : (
                 <>
                   <Send className="w-3.5 h-3.5" />
-                  <span>Transmit Offsets to SMT Line</span>
+                  <span>보정값 {offsetCount}건 보내기 (Transmit)</span>
                 </>
               )}
             </button>

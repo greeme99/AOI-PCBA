@@ -40,8 +40,8 @@ export const SCREEN_GUIDES: ScreenGuide[] = [
     title: 'Rework Bench (IPC-7711 리워크)',
     open: { label: '3D 검사 캔버스', route: '/inspection' },
     purpose: 'Rework 판정한 결함을 IPC-7711 절차로 수리하고 재검사합니다.',
-    steps: ['결함을 Rework로 판정한 뒤 Launch IPC-7711 Soldering Rework Bench를 누릅니다.', '절차와 온도 프로파일을 따라 수리를 진행합니다.', '재검사 PASS 뒤에만 Release할 수 있습니다.'],
-    watch: '수리 완료 전에는 보드가 합격이 아닙니다(REWORK PENDING).',
+    steps: ['결함을 Rework로 판정한 뒤 Launch IPC-7711 Soldering Rework Bench를 누릅니다.', '결함에 맞는 수리 방법과 솔더 합금에 맞는 온도를 고르고 가열합니다.', '재검사 PASS 뒤에만 Release할 수 있습니다. FAIL이면 이유가 나옵니다.'],
+    watch: '재검사는 수리 방법·온도·가열 시간으로 판정합니다(예: 극성 반대는 부품 교체만, 무연 솔더는 245°C 이상).',
   },
   {
     id: 'spc',
@@ -148,8 +148,8 @@ export const SCREEN_GUIDES: ScreenGuide[] = [
     title: 'Closed-Loop SMT (설비 자동 보정)',
     open: { label: 'Closed-Loop SMT', modal: 'closed-loop' },
     purpose: 'AOI 결과를 SPI·마운터에 되돌려 오프셋을 자동 보정합니다.',
-    steps: ['보정 대상 설비와 추천 오프셋을 확인합니다.', '보정을 실행합니다.', '다음 로트에서 결함이 줄었는지 SPC로 확인합니다.'],
-    watch: '보정 후 결함이 줄지 않으면 설비가 아니라 자재·레시피를 봅니다.',
+    steps: ['지금 보드 결함에서 나온 설비별 보정값을 확인합니다.', '"정비 먼저" 항목(노즐·히터·스퀴지)이 있으면 3.4 PdM에서 먼저 처리합니다.', '보정값을 보내고 다음 로트에서 결함이 줄었는지 SPC로 확인합니다.'],
+    watch: '보정값·정비 먼저·사람 확인으로 나뉩니다. 극성 반대처럼 위치값으로 못 고치는 결함은 보정 대상이 아닙니다.',
   },
   {
     id: 'ai-assistant',

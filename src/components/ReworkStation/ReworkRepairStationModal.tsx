@@ -26,6 +26,7 @@ import {
   ReworkActionRecord,
 } from '../../types/aoi';
 import { defaultReworkNote } from '../../lib/defects';
+import { reworkCheck } from '../../lib/rework';
 
 interface ReworkRepairStationModalProps {
   isOpen: boolean;
@@ -95,6 +96,11 @@ export const ReworkRepairStationModal: React.FC<ReworkRepairStationModalProps> =
   );
 
   const handleStartHeating = () => {
+    // 재검사 FAIL 뒤 다시 가열하면 시간을 새로 잰다
+    if (reinspectionResult === 'FAILED') {
+      setTimerSeconds(0);
+      setReinspectionResult('IDLE');
+    }
     setIsHeating(true);
     setIsTimerRunning(true);
   };
@@ -104,13 +110,18 @@ export const ReworkRepairStationModal: React.FC<ReworkRepairStationModalProps> =
     setIsTimerRunning(false);
   };
 
+  const [failReasons, setFailReasons] = useState<string[]>([]);
   const handleRunReinspection = () => {
     setIsReinspecting(true);
     setReinspectionResult('IDLE');
+    setFailReasons([]);
+    // 수리 방법·온도·합금·가열 시간으로 판정한다(예전엔 늘 PASS)
+    const check = reworkCheck({ defectType: defect.type, method: repairMethod, tempC: targetTemp, alloy: solderAlloy, heatedSec: timerSeconds });
 
     setTimeout(() => {
       setIsReinspecting(false);
-      setReinspectionResult('PASSED');
+      setReinspectionResult(check.pass ? 'PASSED' : 'FAILED');
+      setFailReasons(check.reasons);
     }, 1800);
   };
 
@@ -567,6 +578,17 @@ export const ReworkRepairStationModal: React.FC<ReworkRepairStationModalProps> =
                       <Sparkles className="w-4 h-4" />
                       <span>{isReinspecting ? 'Re-inspecting with 3D Laser...' : 'Execute 3D AOI Optical Re-Inspection'}</span>
                     </button>
+                    {reinspectionResult === 'FAILED' && (
+                      <div className="p-2 rounded-lg border border-rose-500/40 bg-rose-500/10 text-xs text-rose-300 space-y-1">
+                        <div className="font-bold text-rose-400">재검사 FAIL · 출하할 수 없습니다</div>
+                        <ul className="list-disc pl-4 space-y-0.5">
+                          {failReasons.map((r, i) => (
+                            <li key={i}>{r}</li>
+                          ))}
+                        </ul>
+                        <div className="text-[11px] text-slate-400">2·3단계에서 방법·온도를 바꾸고 다시 가열한 뒤 재검사하세요.</div>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}

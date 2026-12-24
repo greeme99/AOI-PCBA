@@ -36,7 +36,7 @@ const active = (board: typeof ecu) => board.defects.filter((d) => !['FALSE_CALL'
 test('사례 ID가 유일하고, 모든 경로가 실제 라우트나 창으로 이어진다', () => {
   const ids = [...PLAYBOOKS.map((p) => p.id), ...scenarios.map((s) => s.id)];
   assert.equal(new Set(ids).size, ids.length);
-  assert.equal(scenarios.length, 16);
+  assert.equal(scenarios.length, 24);
   for (const pb of PLAYBOOKS) assert.equal(pb.chapters.reduce((n, ch) => n + ch.scenarios.length, 0), 8, pb.code);
   for (const s of scenarios) {
     assert.ok(s.path.length > 0, s.id);
@@ -385,4 +385,103 @@ test('학습 DB 저장본: 서버 재시작 뒤에만 되살리고, 잘못된 �
   assert.equal(decideSync({ isInitial: false, totalRecords: 3 }, local), 'save');
   assert.equal(decideSync({ isInitial: true, totalRecords: 3 }, null), 'save');
   assert.equal(decideSync({ isInitial: true, totalRecords: 4 }, local), 'save');
+});
+
+// ---------- Playbook-03 ----------
+const SAC = 'SAC305 (Sn96.5/Ag3.0/Cu0.5 Lead-Free)';
+
+test('PB3-01 극성 반대는 인두로 FAIL, 부품 교체로 PASS', async () => {
+  const { reworkCheck } = await import('../src/lib/rework.ts');
+  const s = byId('PB3-01');
+  const iron = reworkCheck({ defectType: 'POLARITY_REVERSED', method: 'MICRO_SOLDERING_IRON', tempC: 245, alloy: SAC, heatedSec: 10 });
+  assert.equal(iron.pass ? 'PASS' : 'FAIL', s.figures.iron);
+  assert.ok(iron.reasons[0].includes('필요한 방법: 부품 교체'));
+  const rep = reworkCheck({ defectType: 'POLARITY_REVERSED', method: 'REPLACE_COMPONENT', tempC: Number(s.figures.temp), alloy: SAC, heatedSec: 30 });
+  assert.equal(rep.pass ? 'PASS' : 'FAIL', s.figures.replace);
+  // 교체는 열풍이라 피크 구간(25초) 전에는 FAIL
+  assert.equal(reworkCheck({ defectType: 'POLARITY_REVERSED', method: 'REPLACE_COMPONENT', tempC: 245, alloy: SAC, heatedSec: Number(s.figures.minSec) - 1 }).pass, false);
+  assert.equal(reworkCheck({ defectType: 'POLARITY_REVERSED', method: 'REPLACE_COMPONENT', tempC: 245, alloy: SAC, heatedSec: Number(s.figures.minSec) }).pass, true);
+  assert.equal(ecu.defects.find((d) => d.id === 'DEF-003')!.type, 'POLARITY_REVERSED');
+});
+
+test('PB3-02 툼스톤 열풍 온도: 220 FAIL, 245 PASS, 350 FAIL, 90초 초과 FAIL', async () => {
+  const { reworkCheck } = await import('../src/lib/rework.ts');
+  const s = byId('PB3-02');
+  const at = (tempC: number, sec = 30) => reworkCheck({ defectType: 'TOMBSTONE', method: 'HOT_AIR_REFLOW', tempC, alloy: SAC, heatedSec: sec });
+  assert.equal(at(Number(s.figures.low)).pass, false);
+  assert.ok(at(Number(s.figures.low)).reasons[0].includes('245°C 이상'));
+  assert.equal(at(Number(s.figures.ok)).pass, true);
+  assert.equal(at(Number(s.figures.high)).pass, false);
+  assert.ok(at(Number(s.figures.high)).reasons[0].includes(`${s.figures.hotAirMax}°C까지`));
+  assert.equal(at(245, Number(s.figures.maxSec) + 1).pass, false);
+  // 유연 솔더는 220°C로도 된다
+  assert.equal(reworkCheck({ defectType: 'TOMBSTONE', method: 'HOT_AIR_REFLOW', tempC: 220, alloy: 'Sn63/Pb37 Eutectic Solder Wire', heatedSec: 30 }).pass, true);
+});
+
+test('PB3-03·04·05 Closed-Loop 보정안은 보드 결함과 PdM 상태로 만든다', async () => {
+  const { closedLoopPlan, offsetsToSend } = await import('../src/lib/closedLoop.ts');
+  const pd = await import('../src/mock/autotunePdmData.ts');
+  const plan = (b: typeof ecu) => closedLoopPlan(b, pd.INITIAL_NOZZLES, pd.INITIAL_REFLOW_ZONES, pd.INITIAL_SQUEEGEE);
+  const s3 = byId('PB3-03');
+  const p = plan(ecu);
+  assert.equal(p.find((i) => i.target === 'R12 실장 위치')!.value, s3.figures.offset);
+  assert.equal(String(offsetsToSend(p).length), s3.figures.sendCount);
+  assert.equal(String(p.filter((i) => i.kind === 'maintenance').length), s3.figures.maintenance);
+  assert.ok(p.find((i) => i.kind === 'manual')!.target.startsWith(s3.figures.manual));
+  // 가성불량으로 판정한 결함은 보정안에서 빠진다
+  const fc = { ...ecu, defects: ecu.defects.map((d) => (d.refDes === 'R12' ? { ...d, reviewStatus: 'FALSE_CALL' as const } : d)) };
+  assert.equal(offsetsToSend(plan(fc)).length, Number(s3.figures.sendCount) - 1);
+
+  const s4 = byId('PB3-04');
+  const iot = SAMPLE_BOARDS['IOT-5G-COMM'];
+  assert.equal(String(offsetsToSend(plan(iot)).length), s4.figures.sendCount);
+  const n7 = pd.INITIAL_NOZZLES.find((n) => n.nozzleId === 7)!;
+  assert.equal(((n7.currentVacuumKPa / n7.ratedVacuumKPa) * 100).toFixed(1), s4.figures.vacuum);
+  assert.equal(String(n7.remainingUsefulHours), s4.figures.rul);
+  assert.equal(String(n7.pickupFailureCount24h), s4.figures.fails);
+  assert.ok(plan(iot).some((i) => i.kind === 'maintenance' && i.target.startsWith('노즐 #7')));
+
+  const s5 = byId('PB3-05');
+  const z8 = pd.INITIAL_REFLOW_ZONES.find((z) => z.zoneIndex === 8)!;
+  assert.deepEqual([z8.setpointTempC, z8.actualTempC, z8.tempDeltaC, z8.vibrationMmPerSec].map(String), [s5.figures.set, s5.figures.actual, s5.figures.delta, s5.figures.vibration]);
+  assert.equal(String(pd.INITIAL_PDM_ALERTS.find((a) => a.equipmentType === 'REFLOW_OVEN')!.estimatedRULHours), s5.figures.rul);
+  assert.ok(p.some((i) => i.kind === 'maintenance' && i.target.startsWith('Zone 8')));
+  const others = pd.INITIAL_REFLOW_ZONES.filter((z) => z.zoneIndex !== 8).map((z) => z.vibrationMmPerSec);
+  assert.ok(Math.max(...others) <= 1.8 && Math.min(...others) >= 0.8);
+});
+
+test('PB3-06 스퀴지 수명 85.6%, 압력 차 0.35 kg', async () => {
+  const pd = await import('../src/mock/autotunePdmData.ts');
+  const s = byId('PB3-06');
+  const q = pd.INITIAL_SQUEEGEE;
+  assert.equal(String(q.currentPrintCycles), s.figures.cycles);
+  assert.equal(String(q.maxRatedCycles), s.figures.rated);
+  assert.equal(((q.currentPrintCycles / q.maxRatedCycles) * 100).toFixed(1), s.figures.ratio);
+  assert.equal(String(q.leftRightPressureDeltaKg), s.figures.delta);
+  assert.equal(String(pd.INITIAL_PDM_ALERTS.find((a) => a.equipmentType === 'SPI_SQUEEGEE')!.estimatedRULHours), s.figures.rul);
+});
+
+test('PB3-07 예시 8D는 지금 보드의 라인·결함으로 만든다', async () => {
+  const { example8D } = await import('../src/lib/report8d.ts');
+  const s = byId('PB3-07');
+  const iot = SAMPLE_BOARDS['IOT-5G-COMM'];
+  const line = INITIAL_SMT_LINES.find((l) => l.id === iot.smtLine)!;
+  assert.equal(line.name, s.figures.line);
+  const r = example8D(iot, line.name);
+  assert.ok(r.d2ProblemDescription.includes(`미처리 결함 ${s.figures.defects}건`));
+  assert.ok(r.d2ProblemDescription.includes(`가장 심각한 결함은 ${s.figures.main}`));
+  assert.ok(r.d3ContainmentActions.some((a) => a.includes(s.figures.line)));
+  assert.ok(!JSON.stringify(r).includes('SMT Line 1'));
+  assert.ok(r.d4RootCause5Whys.join(' ').includes('PdM'));
+  // ECU 보드는 브리지가 주 결함
+  assert.ok(example8D(ecu, 'SMT Line 1 (Automotive ECU)').d4RootCause5Whys[0].includes('페이스트'));
+});
+
+test('PB3-08 스마트폰 예시 결과는 데모로 표시되고 툼스톤 한계가 각도다', async () => {
+  const s = byId('PB3-08');
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(new URL('../src/components/SmartphoneBridge/SmartphoneCameraModal.tsx', import.meta.url), 'utf8');
+  assert.equal(String((src.match(/id: 'DEF-SP-0\d'/g) || []).length), s.figures.count);
+  assert.ok(src.includes(`Max Lift Angle: ${s.figures.limit} deg (Measured: ${s.figures.angle} deg)`));
+  assert.ok(src.includes('데모 예시'));
 });

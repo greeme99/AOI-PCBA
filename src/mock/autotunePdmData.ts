@@ -150,7 +150,7 @@ export const INITIAL_PDM_ALERTS: PdMAlertItem[] = [
     title: '스크린프린터 스퀴지 날 인쇄 횟수 42,800회 (교체 주기 85% 도달)',
     componentTag: 'SPI-Printer-01 / Blade SQ-YAMAHA-2026-B1',
     estimatedRULHours: 120,
-    impactIfIgnored: '좌우 솔더 페이스트 도포 두께 편차(Delta) 0.35kg 초과 시 브릿지 유발',
+    impactIfIgnored: '좌우 스퀴지 압력 차(현재 0.35 kg)가 커지면 페이스트 도포 두께가 달라져 브리지 유발',
     prescribedAction: '자재실 예비 메탈 스퀴지 날 재고 확인 및 주말 정기 정비 시 교체 예약',
     autoWorkOrderCreated: false,
   },

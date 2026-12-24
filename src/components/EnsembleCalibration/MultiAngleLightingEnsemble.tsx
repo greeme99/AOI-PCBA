@@ -25,6 +25,7 @@ import {
   GoldenSampleBoardRecord,
 } from '../../types/aoi';
 import { INITIAL_ENSEMBLE_STATE } from '../../mock/certificateAndEnsembleData';
+import { autoCalibrate, goldenSampleFromBoard } from '../../lib/ensemble';
 
 interface MultiAngleLightingEnsembleProps {
   currentBoard: PCBBoard;
@@ -63,21 +64,8 @@ export const MultiAngleLightingEnsemble: React.FC<MultiAngleLightingEnsembleProp
     setTimeout(() => {
       setIsCalibrating(false);
       setCalibrationSuccess(true);
-      setEnsembleState((prev) => ({
-        ...prev,
-        confidenceCoverage: 99.94,
-        glareArtifactReductionPct: 92.1,
-        solderEdgeGradientGainPct: 48.5,
-        lightingConfig: {
-          ...prev.lightingConfig,
-          coaxialWeight: 85,
-          highRedWeight: 90,
-          midGreenWeight: 78,
-          lowBlueWeight: 95,
-          obliqueQuadWeight: 70,
-          antiGlareSuppressionPct: 92,
-        },
-      }));
+      // 골든 보드 수·평균 SNR·편광 필터로 결과를 계산한다(예전엔 고정값)
+      setEnsembleState((prev) => autoCalibrate(prev));
 
       setTimeout(() => setCalibrationSuccess(false), 4000);
     }, 1500);
@@ -85,16 +73,11 @@ export const MultiAngleLightingEnsemble: React.FC<MultiAngleLightingEnsembleProp
 
   // Add current board snapshot as a new Golden sample
   const handleAddGoldenSample = () => {
-    const newSample: GoldenSampleBoardRecord = {
-      id: `GOLDEN-SMT-${String(ensembleState.samples.length + 1).padStart(3, '0')}`,
-      sampleNumber: ensembleState.samples.length + 1,
-      capturedAt: new Date().toISOString().replace('T', ' ').slice(0, 19),
-      snrDb: Number((48 + Math.random() * 2).toFixed(1)),
-      surfaceReflectanceVariance: Number((0.03 + Math.random() * 0.015).toFixed(3)),
-      coaxialLuma: Math.floor(180 + Math.random() * 10),
-      ringLuma: Math.floor(210 + Math.random() * 10),
-      status: 'ACTIVE_IN_ENSEMBLE',
-    };
+    const newSample: GoldenSampleBoardRecord = goldenSampleFromBoard(
+      currentBoard.barcode,
+      ensembleState.samples.length + 1,
+      new Date().toISOString().replace('T', ' ').slice(0, 19),
+    );
 
     setEnsembleState((prev) => ({
       ...prev,

@@ -7,7 +7,8 @@ import { INITIAL_AUTOTUNE_RUNS, INITIAL_NOZZLES } from '../src/mock/autotunePdmD
 import { capability, seriesCapability, SPEC_LIMITS, controlLimits } from '../src/lib/spc.ts';
 import { measuredLabel, specLabel } from '../src/lib/defects.ts';
 import { buildCertificate } from '../src/lib/certificate.ts';
-import { boardStatusFromDefects, mesEntryFromBoard, syncBoardStatuses } from '../src/lib/boards.ts';
+import { boardStatusFromDefects, mesEntryFromBoard, syncBoardStatuses, completeScan } from '../src/lib/boards.ts';
+import { autoCalibrate, goldenSampleFromBoard, meanSnr } from '../src/lib/ensemble.ts';
 import { parseCentroidCsv, SAMPLE_CENTROID_CSV } from '../src/lib/cadImport.ts';
 import { buildAutoTeachRecipe, recipeChanges } from '../src/lib/autoTeach.ts';
 import { anomaliesForBoard, anomaliesAbove, goldenSimilarity } from '../src/lib/anomaly.ts';
@@ -308,4 +309,45 @@ test('데모 보드 상태는 판정 결과와 같다(상단 배지·성적서·
   const fixed = syncBoardStatuses(saved);
   assert.equal(fixed.iot.status, 'FAIL');
   assert.equal(fixed.imp.status, 'INSPECTING');
+});
+
+test('PB2-03 자동 보정 결과는 골든 보드 수·SNR로 계산된다', () => {
+  const s = byId('PB2-03');
+  const st = INITIAL_ENSEMBLE_STATE;
+  const after = autoCalibrate(st);
+  assert.equal(`${st.glareArtifactReductionPct} → ${after.glareArtifactReductionPct}`, s.figures.glare);
+  assert.equal(`${st.solderEdgeGradientGainPct} → ${after.solderEdgeGradientGainPct}`, s.figures.edge);
+  assert.equal(`${st.confidenceCoverage} → ${after.confidenceCoverage}`, s.figures.coverage);
+  assert.equal(meanSnr(st.samples).toFixed(1), s.figures.snrMean);
+  // 골든 보드가 줄면 결과도 나빠지고, 편광 필터를 끄면 난반사 억제가 줄어든다
+  const fewer = autoCalibrate({ ...st, samples: st.samples.slice(0, 2) });
+  assert.ok(fewer.glareArtifactReductionPct < after.glareArtifactReductionPct);
+  assert.ok(fewer.confidenceCoverage < after.confidenceCoverage);
+  const noPol = autoCalibrate({ ...st, lightingConfig: { ...st.lightingConfig, polarizationFilter: false } });
+  assert.ok(noPol.glareArtifactReductionPct < after.glareArtifactReductionPct);
+  // 골든 보드 등록 값은 같은 보드·순번이면 같다
+  const a = goldenSampleFromBoard('ECU-2026-SN88914-B02', 6, 't');
+  assert.deepEqual(a, goldenSampleFromBoard('ECU-2026-SN88914-B02', 6, 't'));
+  assert.ok(a.snrDb >= 47 && a.snrDb < 50);
+});
+
+test('스캔은 검사 시각만 새로 찍고, 검사 전 보드는 그대로 둔다', () => {
+  const b = completeScan(ecu, '12:00:00');
+  assert.equal(b.inspectionTimestamp, '12:00:00');
+  assert.equal(b.defects, ecu.defects);
+  const imp = { ...ecu, status: 'INSPECTING' as const };
+  assert.equal(completeScan(imp, '12:00:00'), imp);
+});
+
+test('화면 설명서는 모든 사이드바 화면을 다루고, 열기 경로가 실제 화면이다', async () => {
+  const { SCREEN_GUIDES } = await import('../src/guides/screenGuides.ts');
+  const routes = new Set(['/inspection', '/playbook', '/recipe', '/analytics/spc', '/analytics/fleet', '/analytics/anomaly', '/analytics/autotune', '/analytics/pdm', '/analytics/ensemble']);
+  const modals = new Set(['gerber-bom', 'report-8d', 'rework-station', 'auto-teaching', 'smartphone-camera', 'closed-loop', 'defect-learning', 'quality-certificate']);
+  for (const g of SCREEN_GUIDES) {
+    assert.ok(g.open.route ? routes.has(g.open.route) : modals.has(g.open.modal!), g.id);
+    assert.equal(g.steps.length, 3, g.id);
+  }
+  const ids = new Set(SCREEN_GUIDES.map((g) => g.open.modal).filter(Boolean));
+  for (const m of ['auto-teaching', 'smartphone-camera', 'defect-learning', 'closed-loop', 'gerber-bom', 'report-8d', 'quality-certificate']) assert.ok(ids.has(m as never), m);
+  assert.equal(new Set(SCREEN_GUIDES.map((g) => g.id)).size, SCREEN_GUIDES.length);
 });

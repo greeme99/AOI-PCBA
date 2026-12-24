@@ -121,6 +121,7 @@ export const LiveInspectionLine: React.FC = () => {
           {/* Trigger Scan Button (Manual) */}
           <button
             onClick={triggerScan}
+            title="데모 시뮬레이션: 검사 시각만 새로 찍고 결함 목록은 저장된 결과를 그대로 씁니다"
             disabled={isScanning || autoRun}
             className={`relative flex items-center justify-center space-x-1.5 px-3 sm:px-4 py-1 sm:py-1.5 rounded-lg font-bold text-[10px] sm:text-xs transition-all overflow-hidden ${
               isScanning || autoRun
@@ -134,7 +135,7 @@ export const LiveInspectionLine: React.FC = () => {
             />
             <div className="relative z-10 flex items-center space-x-1 sm:space-x-1.5">
               <Zap className={`w-3 h-3 sm:w-3.5 sm:h-3.5 ${isScanning ? 'animate-pulse text-blue-300' : ''}`} />
-              <span>{isScanning ? 'SCANNING...' : 'MANUAL SCAN'}</span>
+              <span>{isScanning ? 'SCANNING...' : 'MANUAL SCAN (SIM)'}</span>
             </div>
           </button>
         </div>

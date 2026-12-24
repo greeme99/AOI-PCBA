@@ -2,6 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BookOpen, ChevronRight, PlayCircle, AlertTriangle } from 'lucide-react';
 import { PLAYBOOKS, type PlaybookPathItem, type PlaybookScenario } from '../guides/playbooks';
+import { SCREEN_GUIDES } from '../guides/screenGuides';
+
+const GUIDE_TAB = 'screens';
 import { useInspectionStore } from '../stores/useInspectionStore';
 import { useModalStore } from '../stores/useModalStore';
 import { useUIStore } from '../stores/useUIStore';
@@ -21,7 +24,7 @@ export default function PlaybookPage() {
 
   const [playbookId, setPlaybookId] = useState<string>(() => {
     const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(LAST_PLAYBOOK_KEY) : null;
-    return PLAYBOOKS.some((p) => p.id === saved) ? (saved as string) : PLAYBOOKS[0].id;
+    return saved === GUIDE_TAB || PLAYBOOKS.some((p) => p.id === saved) ? (saved as string) : PLAYBOOKS[0].id;
   });
   useEffect(() => {
     localStorage.setItem(LAST_PLAYBOOK_KEY, playbookId);
@@ -94,9 +97,58 @@ export default function PlaybookPage() {
                 {p.code} · 사례 {caseCount(p.id)}건
               </button>
             ))}
+            <button
+              role="tab"
+              aria-selected={playbookId === GUIDE_TAB}
+              onClick={() => setPlaybookId(GUIDE_TAB)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                playbookId === GUIDE_TAB
+                  ? 'bg-blue-600 border-blue-600 text-white'
+                  : isDark
+                    ? 'border-slate-700 text-slate-300 hover:bg-slate-800'
+                    : 'border-slate-300 text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              화면 설명서 · {SCREEN_GUIDES.length}개
+            </button>
           </div>
         </header>
 
+        {playbookId === GUIDE_TAB ? (
+          <section className="space-y-3">
+            {(['검사·판정', '분석·개선', '도입·운영', '보고·추적'] as const).map((group) => (
+              <div key={group} className="space-y-2">
+                <h2 className={`text-sm font-bold ${muted}`}>{group}</h2>
+                <div className="grid md:grid-cols-2 gap-3">
+                  {SCREEN_GUIDES.filter((g) => g.group === group).map((g) => (
+                    <article key={g.id} id={`guide-${g.id}`} className={`rounded-xl border p-4 ${card}`}>
+                      <div className="flex items-start justify-between gap-2">
+                        <h3 className="text-sm font-bold">{g.title}</h3>
+                        <button
+                          onClick={() => openPath(g.open)}
+                          className="shrink-0 flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold bg-blue-600 hover:bg-blue-500 text-white"
+                        >
+                          열기 <ChevronRight className="w-3 h-3" />
+                        </button>
+                      </div>
+                      <p className="text-xs mt-1.5">{g.purpose}</p>
+                      <ol className="list-decimal pl-4 mt-2 space-y-0.5 text-xs">
+                        {g.steps.map((st, i) => (
+                          <li key={i}>{st}</li>
+                        ))}
+                      </ol>
+                      <p className={`text-[11px] mt-2 rounded-md border px-2 py-1.5 ${panel}`}>
+                        <span className="font-semibold text-amber-500">볼 곳 </span>
+                        {g.watch}
+                      </p>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </section>
+        ) : (
+        <>
         {/* 개요 + 사례 바로가기 */}
         <section className={`rounded-xl border p-5 ${card}`}>
           <div className="text-xs font-mono text-blue-500">{playbook.code}</div>
@@ -215,6 +267,8 @@ export default function PlaybookPage() {
             ))}
           </section>
         ))}
+        </>
+        )}
       </div>
     </div>
   );

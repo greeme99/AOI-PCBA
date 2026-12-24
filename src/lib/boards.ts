@@ -71,3 +71,11 @@ export function mesEntryFromBoard(board: PCBBoard): MESEntryFromBoard | null {
     ipcClass: 'Class 3',
   };
 }
+
+/**
+ * 스캔 한 번이 끝났을 때. 데모에는 실제 카메라가 없어 결함 목록은 저장된 결과 그대로이고,
+ * 검사 시각만 새로 찍는다. 불러온 뒤 검사 전 보드는 검사 이미지가 없어 그대로 둔다.
+ */
+export function completeScan<T extends Pick<PCBBoard, 'status' | 'inspectionTimestamp'>>(board: T, now: string): T {
+  return board.status === 'INSPECTING' ? board : { ...board, inspectionTimestamp: now };
+}

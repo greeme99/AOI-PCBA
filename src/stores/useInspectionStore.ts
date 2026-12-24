@@ -16,7 +16,7 @@ import {
   SAMPLE_BOARDS,
   INITIAL_RECIPES,
 } from '../mock/pcbData';
-import { boardStatusFromDefects } from '../lib/boards';
+import { boardStatusFromDefects, syncBoardStatuses } from '../lib/boards';
 import { learningMetrics } from '../lib/defects';
 
 interface InspectionState {
@@ -281,11 +281,13 @@ export const useInspectionStore = create<InspectionState>()(
       // 데모 데이터 구조가 바뀌면 version을 올려 예전 저장값을 버린다.
       name: 'aoi-pcba-demo-state',
       // 2: C35 솔더볼·IOT U1 리드 들림 측정값 수정(PR #5). 예전 저장값은 버리고 새 데모 데이터로 시작한다.
-      version: 2,
-      migrate: (persisted, version) =>
-        version < 2
-          ? { boards: SAMPLE_BOARDS, recipes: INITIAL_RECIPES }
-          : (persisted as { boards: Record<string, PCBBoard>; recipes: Record<string, InspectionRecipe> }),
+      // 3: 보드 상태를 판정 결과에 맞춤(IOT 보드 WARNING → FAIL). 판정 기록은 그대로 두고 상태만 다시 계산한다.
+      version: 3,
+      migrate: (persisted, version) => {
+        if (version < 2) return { boards: SAMPLE_BOARDS, recipes: INITIAL_RECIPES };
+        const p = persisted as { boards: Record<string, PCBBoard>; recipes: Record<string, InspectionRecipe> };
+        return version < 3 && p.boards ? { ...p, boards: syncBoardStatuses(p.boards) } : p;
+      },
       partialize: (s) => ({ boards: s.boards, recipes: s.recipes }),
       merge: (persisted, current) => {
         const p = (persisted || {}) as Partial<InspectionState>;

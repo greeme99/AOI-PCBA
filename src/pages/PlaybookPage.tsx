@@ -84,10 +84,10 @@ export default function PlaybookPage() {
               <button
                 key={p.id}
                 role="tab"
-                aria-selected={p.id === playbook.id}
+                aria-selected={p.id === playbookId}
                 onClick={() => setPlaybookId(p.id)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
-                  p.id === playbook.id
+                  p.id === playbookId
                     ? 'bg-blue-600 border-blue-600 text-white'
                     : isDark
                       ? 'border-slate-700 text-slate-300 hover:bg-slate-800'

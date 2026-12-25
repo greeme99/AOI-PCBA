@@ -981,8 +981,8 @@ export const PLAYBOOKS: Playbook[] = [
             coverage: 'full',
             demo: ECU_DEMO('DEF-005', 'Q1 솔더 부족'),
             path: [
-              { label: '3.3 Auto-Tune', route: '/analytics/autotune' },
               { label: '3D 검사 캔버스 · Triage', route: '/inspection' },
+              { label: '3.3 Auto-Tune', route: '/analytics/autotune' },
             ],
             setup: '데모를 열면 Q1(솔더 부족)이 선택됩니다. 결함 카드의 IPC Standard에 레시피 최소 높이가 나옵니다.',
             steps: [
@@ -1002,8 +1002,8 @@ export const PLAYBOOKS: Playbook[] = [
             coverage: 'full',
             demo: ECU_DEMO('DEF-002', 'C34 툼스톤'),
             path: [
-              { label: '3.3 Auto-Tune', route: '/analytics/autotune' },
               { label: '3D 검사 캔버스 · Triage', route: '/inspection' },
+              { label: '3.3 Auto-Tune', route: '/analytics/autotune' },
             ],
             setup: '데모를 열면 C34(툼스톤)가 선택됩니다. 카드 기준은 레시피의 최대 들림 각입니다.',
             steps: [

@@ -8,7 +8,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { PCBBoard, ThemeMode } from '../../types/aoi';
-import { parseCentroidCsv, SAMPLE_CENTROID_CSV } from '../../lib/cadImport';
+import { checkCentroidCsv, SAMPLE_CENTROID_CSV } from '../../lib/cadImport';
 
 interface GerberBOMModalProps {
   isOpen: boolean;
@@ -28,11 +28,14 @@ export const GerberBOMModal: React.FC<GerberBOMModalProps> = ({
   const [activeTab, setActiveTab] = useState<'import' | 'export'>('import');
   const [csvContent, setCsvContent] = useState(SAMPLE_CENTROID_CSV);
   const [importedStatus, setImportedStatus] = useState(false);
+  const [csvErrors, setCsvErrors] = useState<string[]>([]);
   const isDark = themeMode === 'dark';
 
   const handleParseAndImport = () => {
     try {
-      const parsedComponents = parseCentroidCsv(csvContent);
+      const { parts: parsedComponents, errors } = checkCentroidCsv(csvContent);
+      setCsvErrors(errors);
+      if (errors.length) return;
 
       const newBoard: PCBBoard = {
         id: `BOARD_${Date.now()}`,
@@ -172,7 +175,11 @@ export const GerberBOMModal: React.FC<GerberBOMModalProps> = ({
                 </label>
                 <textarea
                   value={csvContent}
-                  onChange={(e) => setCsvContent(e.target.value)}
+                  id="import-csv-text"
+                  onChange={(e) => {
+                    setCsvContent(e.target.value);
+                    setCsvErrors([]);
+                  }}
                   rows={6}
                   className={`w-full p-3 rounded-lg font-mono text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 border ${
                     isDark
@@ -181,6 +188,16 @@ export const GerberBOMModal: React.FC<GerberBOMModalProps> = ({
                   }`}
                 />
               </div>
+
+              {csvErrors.length > 0 && (
+                <div id="import-csv-errors" role="alert" className={`p-3 rounded-lg border border-rose-500/40 bg-rose-500/10 space-y-1 ${isDark ? 'text-rose-300' : 'text-rose-700'}`}>
+                  <div className="font-semibold">CSV를 가져오지 못했어요. 아래를 고친 뒤 다시 눌러 주세요.</div>
+                  {csvErrors.slice(0, 5).map((e) => (
+                    <div key={e}>· {e}</div>
+                  ))}
+                  {csvErrors.length > 5 && <div>· 그 밖에 {csvErrors.length - 5}건</div>}
+                </div>
+              )}
 
               <div
                 className={`p-3 rounded-lg border flex items-center justify-between ${

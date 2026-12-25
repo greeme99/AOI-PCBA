@@ -236,7 +236,7 @@ export const DefectReviewPanel: React.FC<DefectReviewPanelProps> = ({
                   Zero Defects Detected
                 </div>
                 <p className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-                  보드가 IPC-A-610 Class 3 기준을 충족합니다.
+                  보드가 IPC-A-610 {ipcClass.split(' (')[0]} 기준을 충족합니다.
                 </p>
               </div>
             ) : (
@@ -245,6 +245,8 @@ export const DefectReviewPanel: React.FC<DefectReviewPanelProps> = ({
                 return (
                   <div
                     key={def.id}
+                    data-testid={`defect-${def.refDes}`}
+                    data-review-status={def.reviewStatus}
                     onClick={() => onSelectDefect(def)}
                     className={`p-3 rounded-lg border cursor-pointer transition-all ${
                       isSelected

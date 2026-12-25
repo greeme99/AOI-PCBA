@@ -1,0 +1,58 @@
+name: E2E
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  e2e:
+    # 빌드한 서버를 띄워 시나리오 북(T·E·B)과 플레이북 데모 열기를 브라우저로 확인한다
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7
+
+  deploy-smoke:
+    # main에 들어간 커밋이 Render에 배포되면 운영 화면을 읽기만 하는 스모크 테스트로 확인한다
+    if: github.event_name == 'push'
+    needs: e2e
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      BASE_URL: https://aoi-pcba-intelligence.onrender.com
+      EXPECT_COMMIT: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Render 배포 기다리기
+        run: |
+          for i in $(seq 1 60); do
+            commit=$(curl -fsS "$BASE_URL/api/health" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{console.log(JSON.parse(s).commit||'')}catch{console.log('')}})" || true)
+            echo "try $i: deployed commit=${commit:-unknown}"
+            [ "$commit" = "$EXPECT_COMMIT" ] && exit 0
+            sleep 15
+          done
+          echo "Render가 15분 안에 $EXPECT_COMMIT 을 배포하지 않았습니다." && exit 1
+      - run: npx playwright test --grep @smoke

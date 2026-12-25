@@ -19,6 +19,7 @@ import {
 import { boardStatusFromDefects, completeScan, syncBoardStatuses } from '../lib/boards';
 import { syncLearningDb } from '../lib/learningSync';
 import { learningMetrics } from '../lib/defects';
+import { classOf } from '../lib/ipcClass';
 
 interface InspectionState {
   // --- Line & Board ---
@@ -105,7 +106,7 @@ export const useInspectionStore = create<InspectionState>()(
       isScanning: false,
       scanProgress: 0,
 
-      ipcClass: 'Class 3 (High Reliability / Automotive)',
+      ipcClass: classOf(INITIAL_RECIPES, 'ECU-2026-AUTO'),
       recipes: INITIAL_RECIPES,
 
       learningSyncToast: null,
@@ -134,6 +135,7 @@ export const useInspectionStore = create<InspectionState>()(
         const targetBoard = boards[modelKey];
         set({
           currentModelKey: modelKey,
+          ipcClass: classOf(get().recipes, modelKey),
           selectedDefect: targetBoard?.defects[0] || null,
           selectedComponent: targetBoard?.components[0] || null,
         });
@@ -150,7 +152,15 @@ export const useInspectionStore = create<InspectionState>()(
       setShow3DHeightMap: (show) => set({ show3DHeightMap: show }),
       setIsPanelMode: (mode) => set({ isPanelMode: mode }),
       setZoomLevel: (level) => set({ zoomLevel: level }),
-      setIpcClass: (cls) => set({ ipcClass: cls }),
+      // 헤더에서 Class를 바꾸면 지금 모델 레시피의 Class가 바뀐다(모델마다 따로 저장)
+      setIpcClass: (cls) => {
+        const { recipes, currentModelKey } = get();
+        const recipe = recipes[currentModelKey];
+        set({
+          ipcClass: cls,
+          ...(recipe ? { recipes: { ...recipes, [currentModelKey]: { ...recipe, ipcClass: cls } } } : {}),
+        });
+      },
       setLearningSyncToast: (toast) => set({ learningSyncToast: toast }),
 
       triggerScan: () => {
@@ -241,6 +251,7 @@ export const useInspectionStore = create<InspectionState>()(
         const { currentModelKey, recipes } = get();
         set({
           recipes: { ...recipes, [currentModelKey]: updated },
+          ipcClass: updated.ipcClass,
         });
       },
 
@@ -249,6 +260,7 @@ export const useInspectionStore = create<InspectionState>()(
         set({
           boards: { ...boards, [newBoard.model]: newBoard },
           currentModelKey: newBoard.model,
+          ipcClass: classOf(get().recipes, newBoard.model),
           selectedDefect: newBoard.defects[0] || null,
           selectedComponent: newBoard.components[0] || null,
         });
@@ -259,16 +271,16 @@ export const useInspectionStore = create<InspectionState>()(
         set({
           boards: { ...boards, [newBoard.id]: newBoard },
           currentModelKey: newBoard.id,
+          ipcClass: classOf(get().recipes, newBoard.id),
           selectedDefect: newBoard.defects[0] || null,
           selectedComponent: newBoard.components[0] || null,
         });
       },
 
       applyAutoRecipe: (newRecipe) => {
-        const { recipes } = get();
-        set({
-          recipes: { ...recipes, [newRecipe.modelName]: newRecipe },
-        });
+        const { recipes, currentModelKey } = get();
+        const next = { ...recipes, [newRecipe.modelName]: newRecipe };
+        set({ recipes: next, ipcClass: classOf(next, currentModelKey) });
       },
 
       // 판정·레시피·가져온 보드를 데모 초기 상태로 되돌린다
@@ -279,6 +291,7 @@ export const useInspectionStore = create<InspectionState>()(
           boards: SAMPLE_BOARDS,
           recipes: INITIAL_RECIPES,
           currentModelKey: modelKey,
+          ipcClass: classOf(INITIAL_RECIPES, modelKey),
           selectedDefect: SAMPLE_BOARDS[modelKey].defects[0] || null,
           selectedComponent: SAMPLE_BOARDS[modelKey].components[0] || null,
         });
@@ -300,6 +313,7 @@ export const useInspectionStore = create<InspectionState>()(
       merge: (persisted, current) => {
         const p = (persisted || {}) as Partial<InspectionState>;
         const merged: InspectionState = { ...current, ...p };
+        merged.ipcClass = classOf(merged.recipes, merged.currentModelKey);
         const board = merged.boards[merged.currentModelKey];
         merged.selectedDefect = board?.defects.find((d) => d.id === current.selectedDefect?.id) || board?.defects[0] || null;
         merged.selectedComponent = board?.components[0] || null;

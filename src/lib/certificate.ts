@@ -22,7 +22,7 @@ export function buildCertificate(
   cpk: number,
   line?: LineTotals,
   now: Date = new Date(),
-  recipe?: { algorithms: { tombstoneMaxAngleDeg: number } },
+  recipe?: { algorithms: { tombstoneMaxAngleDeg: number }; ipcClass?: InspectionCertificate['ipcClass'] },
 ): InspectionCertificate {
   const open = board.defects.filter((d) => !['FALSE_CALL', 'REWORK_COMPLETED'].includes(d.reviewStatus)).length;
   // 한국 시간으로 표기
@@ -41,6 +41,8 @@ export function buildCertificate(
           dpmo: line.dpmO,
         }
       : {}),
+    // 판정 기준 Class는 이 모델 레시피의 값(예전엔 템플릿의 Class 3 고정)
+    ipcClass: recipe?.ipcClass ?? template.ipcClass,
     productModel: board.model,
     lotNumber: board.lotNumber,
     smtLine: board.smtLine,

@@ -46,6 +46,8 @@ app.get("/api/health", (_req, res) => {
     timestamp: new Date().toISOString(),
     service: "AOI-PCBA Intelligence Engine",
     version: "2.4.0-PROD",
+    // 배포 뒤 확인(E2E 스모크)이 새 커밋이 올라왔는지 알 수 있게 Render가 주는 커밋을 싣는다
+    commit: process.env.RENDER_GIT_COMMIT ?? null,
   });
 });
 

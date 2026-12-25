@@ -18,7 +18,7 @@
 | 구분 | URL / 접속 링크 | 설명 및 사용 방법 |
 | :--- | :--- | :--- |
 | **🚀 운영 웹 앱 (Render)** | **[👉 AOI-PCBA 운영 화면 열기](https://aoi-pcba-intelligence.onrender.com)** | main 브랜치에 push하면 자동 배포되는 풀스택(Express + AI API) 주소 |
-| **📄 정적 미리보기 (GitHub Pages)** | [https://greeme99.github.io/AOI-PCBA/](https://greeme99.github.io/AOI-PCBA/) | 화면만 확인용. `/api`가 없어 AI 진단·학습 DB는 동작하지 않음 |
+| **📄 정적 미리보기 (GitHub Pages)** | [https://greeme99.github.io/AOI-PCBA/](https://greeme99.github.io/AOI-PCBA/) | 화면·Playbook 데모 확인용. main에 push하면 `Pages preview` 워크플로가 빌드해 배포. `/api`가 없어 AI 진단·8D 보고서·학습 DB는 동작하지 않음(화면 위 안내 띠 표시) |
 | **🐙 GitHub 원격 저장소** | [https://github.com/greeme99/AOI-PCBA](https://github.com/greeme99/AOI-PCBA) | 전체 소스코드 관리 Git Repository |
 | **⚙️ 인프라 환경** | Render Web Service (Node.js + Express, `npm start`) | 이전 Google AI Studio(Cloud Run) 주소는 2026-12 기준 열리지 않음 |
 | **🤖 AI 엔진** | Google Gemini 3.7 Flash (`@google/genai` SDK) | 3D AOI 결함 원인 분석 및 IPC-A-610 진단 |

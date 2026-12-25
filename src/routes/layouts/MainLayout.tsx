@@ -4,6 +4,7 @@ import { Sidebar } from '../../components/Sidebar';
 import { Header } from '../../components/Header';
 import { LiveInspectionLine } from '../../components/ProductionLiveStream/LiveInspectionLine';
 import { useSyncUrlState } from '../../hooks/useSyncUrlState';
+import { StaticPreviewBanner } from '../../components/StaticPreviewBanner';
 
 export function MainLayout() {
   useSyncUrlState();
@@ -17,6 +18,9 @@ export function MainLayout() {
       <main className="flex-1 flex flex-col overflow-hidden min-w-0">
         {/* Top Header */}
         <Header />
+
+        {/* GitHub Pages 정적 미리보기 안내 */}
+        <StaticPreviewBanner />
 
         {/* Global Live Inspection Line Ticker */}
         <LiveInspectionLine />

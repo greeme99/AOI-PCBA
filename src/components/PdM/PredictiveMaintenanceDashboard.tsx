@@ -39,6 +39,8 @@ export const PredictiveMaintenanceDashboard: React.FC<PredictiveMaintenanceDashb
   const reflowZones = usePdMStore((s) => s.zones);
   const alerts = usePdMStore((s) => s.alerts);
   const maintenanceLog = usePdMStore((s) => s.log);
+  const syncStatus = usePdMStore((s) => s.sync);
+  const syncedAt = usePdMStore((s) => s.syncedAt);
   const cleanNozzleAction = usePdMStore((s) => s.cleanNozzle);
   const replaceNozzleAction = usePdMStore((s) => s.replaceNozzle);
   const serviceZoneAction = usePdMStore((s) => s.serviceZone);
@@ -318,7 +320,7 @@ export const PredictiveMaintenanceDashboard: React.FC<PredictiveMaintenanceDashb
             </div>
           </div>
 
-          {/* 정비 이력: 교대가 바뀌거나 새로고침해도 남는다 */}
+          {/* 정비 이력: 서버에 공유돼 다른 PC·다음 교대도 같은 기록을 본다(서버가 없으면 이 브라우저에만) */}
           <div
             id="pdm-maintenance-log"
             className={`p-5 rounded-2xl border space-y-3 ${
@@ -330,7 +332,33 @@ export const PredictiveMaintenanceDashboard: React.FC<PredictiveMaintenanceDashb
                 <Clock className="w-4 h-4 text-cyan-400" />
                 <h3 className="font-bold text-sm">정비 이력 (Maintenance Log)</h3>
               </div>
-              <span className="text-xs text-slate-400 font-mono">{maintenanceLog.length}건</span>
+              <div className="flex items-center gap-2">
+                <span
+                  id="pdm-sync-status"
+                  data-sync={syncStatus}
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                    syncStatus === 'shared'
+                      ? 'bg-emerald-500/15 text-emerald-500'
+                      : syncStatus === 'local'
+                        ? 'bg-amber-500/15 text-amber-600'
+                        : 'bg-slate-500/15 text-slate-400'
+                  }`}
+                  title={
+                    syncStatus === 'shared'
+                      ? '다른 PC와 다음 교대도 같은 설비 상태와 정비 이력을 봅니다.'
+                      : syncStatus === 'local'
+                        ? '서버에 연결되지 않아 이 브라우저에만 저장합니다.'
+                        : '서버 연결을 확인하고 있습니다.'
+                  }
+                >
+                  {syncStatus === 'shared'
+                    ? `서버 공유${syncedAt ? ` · ${syncedAt.slice(11)} 확인` : ''}`
+                    : syncStatus === 'local'
+                      ? '이 브라우저에만 저장'
+                      : '연결 확인 중'}
+                </span>
+                <span className="text-xs text-slate-400 font-mono">{maintenanceLog.length}건</span>
+              </div>
             </div>
             {maintenanceLog.length === 0 ? (
               <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>

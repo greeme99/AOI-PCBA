@@ -5,6 +5,7 @@ import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
 import { trainMetrics, type LearningMetrics } from "./src/lib/learning";
 import { DISPOSITIONS, DEFECT_TYPES, sanitizeRestore } from "./src/lib/learningSnapshot";
+import { applyPdMAction, initialPdM, sanitizePdMAction, sanitizePdMSnapshot, type SharedPdM } from "./src/lib/pdmShared";
 
 dotenv.config();
 
@@ -534,6 +535,33 @@ app.post("/api/defect-db/train-feedback", async (_req, res) => {
   } catch (error: any) {
     res.status(500).json({ success: false, error: error.message });
   }
+});
+
+// ── 설비 정비 공유(3.4 PdM) ──────────────────────────────────────────
+// 여러 PC·교대가 같은 설비 상태와 정비 이력을 본다. 서버가 작업을 받아 적용하므로 동시에 정비해도 기록이 덮어쓰이지 않는다.
+// 서버 메모리에 두므로 서버가 다시 시작되면 처음 상태가 되고, 그때 먼저 연결한 브라우저의 저장본으로 되살린다.
+let pdmShared: SharedPdM = { ...initialPdM(), rev: 0, updatedAt: null };
+
+app.get("/api/pdm/state", (_req, res) => {
+  res.json({ success: true, state: pdmShared, isInitial: pdmShared.rev === 0 });
+});
+
+app.post("/api/pdm/action", (req, res) => {
+  const action = sanitizePdMAction(req.body);
+  if ("error" in action) return res.status(400).json({ success: false, error: action.error });
+  const { state, changed } = applyPdMAction(pdmShared, action);
+  if (changed) pdmShared = { ...state, rev: pdmShared.rev + 1, updatedAt: new Date().toISOString() };
+  res.json({ success: true, changed, state: pdmShared });
+});
+
+app.post("/api/pdm/restore", (req, res) => {
+  if (pdmShared.rev !== 0) {
+    return res.status(409).json({ success: false, error: "서버에 이미 정비 기록이 있어 되살리지 않았습니다.", state: pdmShared });
+  }
+  const snap = sanitizePdMSnapshot(req.body);
+  if ("error" in snap) return res.status(400).json({ success: false, error: snap.error });
+  pdmShared = { ...snap, rev: 1, updatedAt: new Date().toISOString() };
+  res.json({ success: true, state: pdmShared });
 });
 
 // 4. Export Training Dataset for external AI fine-tuning (COCO / YOLO / CSV format)

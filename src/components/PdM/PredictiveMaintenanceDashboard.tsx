@@ -67,7 +67,8 @@ export const PredictiveMaintenanceDashboard: React.FC<PredictiveMaintenanceDashb
 
   const handleReplaceNozzle = (nozzleId: number) => {
     if (!replaceNozzleAction(nozzleId)) return;
-    showToast(`노즐 #${nozzleId}를 새 노즐로 교체했습니다. 이 노즐의 경보가 닫히고 정비 이력에 남았습니다.`);
+    // 숫자 뒤 조사(을/를)가 번호마다 달라 조사 없이 쓴다
+    showToast(`노즐 #${nozzleId} 교체 완료: 새 노즐(마모 0%)로 바꿨고, 이 노즐의 경보가 닫히고 정비 이력에 남았습니다.`);
   };
 
   const handleServiceZone = (zoneIndex: number) => {
@@ -123,7 +124,7 @@ export const PredictiveMaintenanceDashboard: React.FC<PredictiveMaintenanceDashb
           <div className={`px-4 py-2 rounded-xl border flex items-center space-x-3 ${
             isDark ? 'bg-slate-900 border-slate-700' : 'bg-slate-100 border-slate-300'
           }`}>
-            <Activity className="w-5 h-5 text-emerald-400" />
+            <Activity className={`w-5 h-5 ${healthColor}`} />
             <div>
               <div className="text-[10px] text-slate-400 font-semibold uppercase">전체 설비 건전도 (Health Index)</div>
               <div id="pdm-health-index" className={`text-sm font-bold font-mono ${healthColor}`}>

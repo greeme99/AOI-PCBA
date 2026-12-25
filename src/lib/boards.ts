@@ -51,7 +51,7 @@ export interface MESEntryFromBoard {
  * 지금 보고 있는 보드를 MES 이력 한 줄로 만든다(이전에는 MES 탭이 보드와 무관한 고정 로그 5건만 보여 줬다).
  * 불러온 뒤 아직 검사 전인 보드는 이력이 없으므로 null.
  */
-export function mesEntryFromBoard(board: PCBBoard): MESEntryFromBoard | null {
+export function mesEntryFromBoard(board: PCBBoard, ipcClass = 'Class 3'): MESEntryFromBoard | null {
   if (board.status === 'INSPECTING') return null;
   const open = board.defects.filter((d) => d.reviewStatus !== 'FALSE_CALL');
   const reviewed = board.defects.some((d) => d.reviewStatus !== 'PENDING');
@@ -68,7 +68,7 @@ export function mesEntryFromBoard(board: PCBBoard): MESEntryFromBoard | null {
     defectCount: open.length,
     tactTimeSec: board.tactTimeSec,
     operatorId: reviewed ? 'OP-209' : 'AUTO-AOI-01',
-    ipcClass: 'Class 3',
+    ipcClass,
   };
 }
 

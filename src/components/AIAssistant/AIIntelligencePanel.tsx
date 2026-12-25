@@ -380,7 +380,7 @@ export const AIIntelligencePanel: React.FC<AIIntelligencePanelProps> = ({
                     SMT 정밀 진단 준비 완료
                   </div>
                   <p className={`text-xs max-w-xs mx-auto ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                    위의 &quot;Run Diagnostics&quot;를 누르면 Gemini AI가 3D 광학 측정값을 IPC-A-610 Class 3 기준과 비교해 분석합니다.
+                    위의 &quot;Run Diagnostics&quot;를 누르면 Gemini AI가 3D 광학 측정값을 IPC-A-610 {ipcClass.split(' (')[0]} 기준과 비교해 분석합니다.
                   </p>
                 </div>
               )}

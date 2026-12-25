@@ -130,7 +130,7 @@ export const SPCDashboard: React.FC<SPCDashboardProps> = ({
             <span className={isDark ? 'text-slate-400' : 'text-slate-500'}>Process Capability (Cpk)</span>
             <Activity className="w-4 h-4 text-blue-500" />
           </div>
-          <div className="text-2xl font-bold font-mono text-blue-500">{cpk.toFixed(2)}</div>
+          <div id="spc-cpk-value" className="text-2xl font-bold font-mono text-blue-500">{cpk.toFixed(2)}</div>
           <div className={`text-[11px] mt-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
             {cpk >= 1.33 ? 'Capable Process (Six Sigma)' : 'Caution: Process Center Shift'}
           </div>

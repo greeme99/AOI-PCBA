@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import { ThemeMode, ReviewStatus, PCBBoard } from '../../types/aoi';
 import { mesEntryFromBoard } from '../../lib/boards';
+import { classLabel } from '../../lib/ipcClass';
+import { useInspectionStore } from '../../stores/useInspectionStore';
 
 interface MESLogEntry {
   serialNumber: string;
@@ -109,7 +111,8 @@ export const MESTraceabilityLog: React.FC<MESTraceabilityLogProps> = ({
   const isDark = themeMode === 'dark';
 
   // 지금 보드를 맨 위에, 같은 모델의 이전 이력만 그 아래에 둔다(이전에는 어떤 보드를 봐도 ECU 고정 로그 5건이었다).
-  const currentEntry = currentBoard ? mesEntryFromBoard(currentBoard) : null;
+  const ipcClass = useInspectionStore((s) => s.ipcClass);
+  const currentEntry = currentBoard ? mesEntryFromBoard(currentBoard, classLabel(ipcClass)) : null;
   const history = currentBoard ? INITIAL_MES_LOGS.filter((l) => l.model === currentBoard.model) : INITIAL_MES_LOGS;
   const allLogs: MESLogEntry[] = currentEntry ? [currentEntry, ...history] : history;
 

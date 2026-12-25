@@ -13,16 +13,12 @@ import { InspectionRecipe, IPCClass, ThemeMode } from '../../types/aoi';
 interface RecipeEditorProps {
   recipe: InspectionRecipe;
   onSaveRecipe: (updated: InspectionRecipe) => void;
-  ipcClass: IPCClass;
-  onChangeIPCClass: (newClass: IPCClass) => void;
   themeMode?: ThemeMode;
 }
 
 export const RecipeEditor: React.FC<RecipeEditorProps> = ({
   recipe,
   onSaveRecipe,
-  ipcClass,
-  onChangeIPCClass,
   themeMode = 'dark',
 }) => {
   const [currentRecipe, setCurrentRecipe] = useState<InspectionRecipe>(recipe);
@@ -335,8 +331,9 @@ export const RecipeEditor: React.FC<RecipeEditorProps> = ({
                 Target IPC Standard:
               </label>
               <select
-                value={ipcClass}
-                onChange={(e) => onChangeIPCClass(e.target.value as IPCClass)}
+                id="recipe-ipc-class"
+                value={currentRecipe.ipcClass}
+                onChange={(e) => setCurrentRecipe({ ...currentRecipe, ipcClass: e.target.value as IPCClass })}
                 className={`w-full rounded-lg p-2 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-blue-500 transition-colors ${
                   isDark
                     ? 'bg-slate-900 border border-slate-700 text-blue-400'

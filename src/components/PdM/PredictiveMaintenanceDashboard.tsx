@@ -468,6 +468,8 @@ export const PredictiveMaintenanceDashboard: React.FC<PredictiveMaintenanceDashb
             {nozzles.map((noz) => (
               <div
                 key={noz.nozzleId}
+                data-testid={`nozzle-card-${noz.nozzleId}`}
+                data-status={noz.status}
                 className={`p-3.5 rounded-xl border flex flex-col justify-between transition-all ${
                   noz.status === 'REPLACE_REQUIRED'
                     ? isDark ? 'bg-rose-950/40 border-rose-700/80 ring-1 ring-rose-500/30' : 'bg-rose-50 border-rose-300'
@@ -623,6 +625,8 @@ export const PredictiveMaintenanceDashboard: React.FC<PredictiveMaintenanceDashb
             {reflowZones.map((zone) => (
               <div
                 key={zone.zoneIndex}
+                data-testid={`zone-card-${zone.zoneIndex}`}
+                data-status={zone.status}
                 className={`p-3.5 rounded-xl border transition-all ${
                   zone.status !== 'OPTIMAL'
                     ? isDark ? 'bg-rose-950/40 border-rose-700/80' : 'bg-rose-50 border-rose-300'

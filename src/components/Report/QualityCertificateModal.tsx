@@ -447,7 +447,7 @@ export const QualityCertificateModal: React.FC<QualityCertificateModalProps> = (
             isDark ? 'bg-slate-800/80 border-slate-700 text-slate-400' : 'bg-slate-50 border-slate-200 text-slate-500'
           }`}
         >
-          <span>품질 보증 표준: IPC-A-610 Class 3 / IATF-16949 / ISO-9001:2015</span>
+          <span>품질 보증 표준: IPC-A-610 {certData.ipcClass.split(' (')[0]} / IATF-16949 / ISO-9001:2015</span>
           <button
             type="button"
             onClick={onClose}

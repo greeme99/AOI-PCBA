@@ -222,7 +222,7 @@ export const ComponentInspectorModal: React.FC<ComponentInspectorModalProps> = (
                   <div>
                     <div className="font-bold text-xs">IPC-A-610 Compliant Pass</div>
                     <div className={`text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                      부품 접합부, 솔더 메니스커스, 극성 정렬이 Class 3 기준을 충족합니다.
+                      부품 접합부, 솔더 메니스커스, 극성 정렬이 {ipcClass.split(' (')[0]} 기준을 충족합니다.
                     </div>
                   </div>
                 </div>
@@ -296,7 +296,7 @@ export const ComponentInspectorModal: React.FC<ComponentInspectorModalProps> = (
                       <span>Post-Reflow 3D AOI (Soldering Final)</span>
                     </div>
                     <span className={`text-[11px] font-bold ${defect ? 'text-rose-400' : 'text-emerald-400'}`}>
-                      {defect ? `${defect.type} (${defect.severity})` : 'Class 3 PASS'}
+                      {defect ? `${defect.type} (${defect.severity})` : `${ipcClass.split(' (')[0]} PASS`}
                     </span>
                   </div>
                   <div className="grid grid-cols-3 gap-2 text-[11px] font-mono text-slate-400 mt-2">

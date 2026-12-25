@@ -111,6 +111,8 @@ export const LiveInspectionLine: React.FC = () => {
               <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
             )}
             <span
+              id="board-status-badge"
+              data-status={currentBoard.status}
               className={`text-[10px] font-bold tracking-wider ${
                 currentBoard.status === 'PASS'
                   ? 'text-emerald-500'

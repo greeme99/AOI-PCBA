@@ -4,10 +4,12 @@ import { Sidebar } from '../../components/Sidebar';
 import { Header } from '../../components/Header';
 import { LiveInspectionLine } from '../../components/ProductionLiveStream/LiveInspectionLine';
 import { useSyncUrlState } from '../../hooks/useSyncUrlState';
+import { usePdMSync } from '../../hooks/usePdMSync';
 import { StaticPreviewBanner } from '../../components/StaticPreviewBanner';
 
 export function MainLayout() {
   useSyncUrlState();
+  usePdMSync();
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-transparent">

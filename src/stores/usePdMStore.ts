@@ -1,27 +1,22 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { NozzleHealthStatus, PdMAlertItem, ReflowZoneTelemetry, SqueegeeHealthStatus } from '../types/aoi';
-import { INITIAL_NOZZLES, INITIAL_PDM_ALERTS, INITIAL_REFLOW_ZONES, INITIAL_SQUEEGEE } from '../mock/autotunePdmData';
-import {
-  calibrateSqueegee,
-  cleanNozzle,
-  nowStamp,
-  nozzleSummary,
-  replaceNozzle,
-  serviceZone,
-  squeegeeSummary,
-  zoneSummary,
-  type MaintenanceLogEntry,
-} from '../lib/pdm';
+import type { NozzleHealthStatus, ReflowZoneTelemetry, SqueegeeHealthStatus } from '../types/aoi';
+import { nowStamp } from '../lib/pdm';
+import { applyPdMAction, hasLocalWork, initialPdM, type PdMAction, type PdMSnapshot, type SharedPdM } from '../lib/pdmShared';
 
-// 설비 상태와 정비 이력. 예전에는 3.4 PdM 화면 안에만 있어서, 노즐을 교체해도 헤더 알림 종과
-// Closed-Loop 보정안에는 그대로 남았고 새로고침하면 정비 기록이 사라졌다.
-interface PdMState {
-  nozzles: NozzleHealthStatus[];
-  zones: ReflowZoneTelemetry[];
-  squeegee: SqueegeeHealthStatus;
-  alerts: PdMAlertItem[];
-  log: MaintenanceLogEntry[];
+// 설비 상태와 정비 이력. 3.4 PdM 화면, 헤더 알림 종, Closed-Loop, 교대 인계 요약이 같은 값을 읽는다.
+// 서버(/api/pdm)와 공유해 다른 PC·다음 교대도 같은 기록을 본다. 서버에 닿지 않으면(정적 미리보기 등) 이 브라우저에만 저장한다.
+
+/** shared: 서버와 맞춤 · local: 서버 연결 안 됨(이 브라우저에만) · checking: 확인 중 */
+export type PdMSyncStatus = 'checking' | 'shared' | 'local';
+
+interface PdMState extends PdMSnapshot {
+  /** 마지막으로 맞춘 서버 버전(0이면 아직 맞춘 적 없음) */
+  rev: number;
+  /** 그 서버 버전이 바뀐 시각. 서버가 다시 시작돼 버전 번호가 겹쳐도 다른 상태임을 알 수 있다 */
+  serverAt: string | null;
+  sync: PdMSyncStatus;
+  syncedAt: string | null;
 
   cleanNozzle: (id: number) => NozzleHealthStatus | undefined;
   replaceNozzle: (id: number) => NozzleHealthStatus | undefined;
@@ -29,82 +24,83 @@ interface PdMState {
   calibrateSqueegee: () => SqueegeeHealthStatus;
   dispatchWorkOrder: (alertId: string) => void;
   resetEquipment: () => void;
+  /** 서버의 최신 상태를 받아 온다(처음 열 때·창으로 돌아올 때·주기적으로) */
+  pullShared: () => Promise<void>;
 }
 
-const initial = () => ({
-  nozzles: INITIAL_NOZZLES,
-  zones: INITIAL_REFLOW_ZONES,
-  squeegee: INITIAL_SQUEEGEE,
-  alerts: INITIAL_PDM_ALERTS,
-  log: [] as MaintenanceLogEntry[],
-});
+const snapshotOf = (s: PdMSnapshot): PdMSnapshot => ({ nozzles: s.nozzles, zones: s.zones, squeegee: s.squeegee, alerts: s.alerts, log: s.log });
 
-const entry = (target: string, action: string, before: string, after: string): MaintenanceLogEntry => ({
-  id: `MNT-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-  at: nowStamp(),
-  target,
-  action,
-  before,
-  after,
-});
+const isJson = (res: Response) => !!res.headers.get('content-type')?.includes('json');
+
+async function postJson(url: string, body: unknown): Promise<{ ok: boolean; state?: SharedPdM }> {
+  try {
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const data = isJson(res) ? ((await res.json()) as { state?: SharedPdM }) : null;
+    return { ok: res.ok, state: data?.state };
+  } catch {
+    return { ok: false };
+  }
+}
 
 export const usePdMStore = create<PdMState>()(
   persist(
-    (set, get) => ({
-      ...initial(),
+    (set, get) => {
+      const adopt = (shared: SharedPdM) => set({ ...snapshotOf(shared), rev: shared.rev, serverAt: shared.updatedAt, sync: 'shared', syncedAt: nowStamp() });
 
-      cleanNozzle: (id) => {
-        const n = get().nozzles.find((x) => x.nozzleId === id);
-        if (!n) return undefined;
-        const next = cleanNozzle(n, nowStamp().slice(0, 10));
-        set((s) => ({
-          nozzles: s.nozzles.map((x) => (x.nozzleId === id ? next : x)),
-          log: [entry(`노즐 #${id} (${n.headSlot})`, '초음파 세척', nozzleSummary(n), nozzleSummary(next)), ...s.log],
-        }));
-        return next;
-      },
+      /** 화면에는 바로 반영하고 서버에 같은 작업을 보낸다. 서버 답이 오면 서버 상태(다른 PC 작업 포함)로 맞춘다. */
+      const run = (action: PdMAction) => {
+        const { state } = applyPdMAction(snapshotOf(get()), action);
+        set(state);
+        void postJson('/api/pdm/action', action).then(({ ok, state: shared }) => {
+          if (ok && shared) adopt(shared);
+          else set({ sync: 'local' });
+        });
+        return state;
+      };
 
-      replaceNozzle: (id) => {
-        const n = get().nozzles.find((x) => x.nozzleId === id);
-        if (!n) return undefined;
-        const next = replaceNozzle(n, nowStamp().slice(0, 10));
-        set((s) => ({
-          nozzles: s.nozzles.map((x) => (x.nozzleId === id ? next : x)),
-          log: [entry(`노즐 #${id} (${n.headSlot})`, '신품 교체', nozzleSummary(n), nozzleSummary(next)), ...s.log],
-        }));
-        return next;
-      },
+      return {
+        ...initialPdM(),
+        rev: 0,
+        serverAt: null,
+        sync: 'checking',
+        syncedAt: null,
 
-      serviceZone: (index) => {
-        const z = get().zones.find((x) => x.zoneIndex === index);
-        if (!z) return undefined;
-        const next = serviceZone(z);
-        set((s) => ({
-          zones: s.zones.map((x) => (x.zoneIndex === index ? next : x)),
-          log: [entry(`리플로우 Zone ${index} (${z.zoneType})`, '히터·팬 점검 완료', zoneSummary(z), zoneSummary(next)), ...s.log],
-        }));
-        return next;
-      },
+        cleanNozzle: (id) => run({ type: 'clean', nozzleId: id, at: nowStamp() }).nozzles.find((x) => x.nozzleId === id),
+        replaceNozzle: (id) => run({ type: 'replace', nozzleId: id, at: nowStamp() }).nozzles.find((x) => x.nozzleId === id),
+        serviceZone: (index) => run({ type: 'serviceZone', zoneIndex: index, at: nowStamp() }).zones.find((x) => x.zoneIndex === index),
+        calibrateSqueegee: () => run({ type: 'calibrate', at: nowStamp() }).squeegee,
+        dispatchWorkOrder: (alertId) => void run({ type: 'dispatch', alertId }),
+        resetEquipment: () => void run({ type: 'reset' }),
 
-      calibrateSqueegee: () => {
-        const q = get().squeegee;
-        const next = calibrateSqueegee(q);
-        set((s) => ({
-          squeegee: next,
-          log: [entry(`스퀴지 ${q.bladeId}`, '좌우 압력 교정', squeegeeSummary(q), squeegeeSummary(next)), ...s.log],
-        }));
-        return next;
-      },
-
-      dispatchWorkOrder: (alertId) =>
-        set((s) => ({ alerts: s.alerts.map((a) => (a.id === alertId ? { ...a, autoWorkOrderCreated: true } : a)) })),
-
-      resetEquipment: () => set(initial()),
-    }),
+        pullShared: async (): Promise<void> => {
+          try {
+            const res = await fetch('/api/pdm/state');
+            if (!res.ok || !isJson(res)) throw new Error('no api');
+            const data = (await res.json()) as { state?: SharedPdM; isInitial?: boolean };
+            if (!data.state) throw new Error('no state');
+            const local = get();
+            // 서버가 다시 시작돼 비었는데 이 브라우저에 기록이 있으면 되살린다(학습 DB와 같은 방식)
+            if (data.isInitial && hasLocalWork(local)) {
+              const r = await postJson('/api/pdm/restore', snapshotOf(local));
+              if (r.state) {
+                adopt(r.state);
+                return;
+              }
+            }
+            if (data.state.rev !== local.rev || data.state.updatedAt !== local.serverAt) adopt(data.state);
+            else set({ sync: 'shared', syncedAt: nowStamp() });
+          } catch {
+            set({ sync: 'local' });
+          }
+        },
+      };
+    },
     {
       name: 'aoi-pdm-state',
-      version: 1,
-      partialize: (s) => ({ nozzles: s.nozzles, zones: s.zones, squeegee: s.squeegee, alerts: s.alerts, log: s.log }),
+      version: 2,
+      partialize: (s) => ({ ...snapshotOf(s), rev: s.rev, serverAt: s.serverAt }),
+      // v1(공유 전): 설비 상태와 이력은 그대로 두고, 서버 버전만 0으로 시작한다
+      migrate: (persisted) => ({ ...(persisted as PdMSnapshot), rev: 0, serverAt: null }) as unknown as PdMState,
     },
   ),
 );

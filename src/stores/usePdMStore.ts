@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { NozzleHealthStatus, ReflowZoneTelemetry, SqueegeeHealthStatus } from '../types/aoi';
-import { nowStamp } from '../lib/pdm';
+import { nowStamp, type ZoneMeasurement } from '../lib/pdm';
 import { applyPdMAction, hasLocalWork, initialPdM, type PdMAction, type PdMSnapshot, type SharedPdM } from '../lib/pdmShared';
 
 // 설비 상태와 정비 이력. 3.4 PdM 화면, 헤더 알림 종, Closed-Loop, 교대 인계 요약이 같은 값을 읽는다.
@@ -20,7 +20,7 @@ interface PdMState extends PdMSnapshot {
 
   cleanNozzle: (id: number) => NozzleHealthStatus | undefined;
   replaceNozzle: (id: number) => NozzleHealthStatus | undefined;
-  serviceZone: (index: number) => ReflowZoneTelemetry | undefined;
+  serviceZone: (index: number, measured?: ZoneMeasurement) => ReflowZoneTelemetry | undefined;
   calibrateSqueegee: () => SqueegeeHealthStatus;
   dispatchWorkOrder: (alertId: string) => void;
   resetEquipment: () => void;
@@ -67,7 +67,8 @@ export const usePdMStore = create<PdMState>()(
 
         cleanNozzle: (id) => run({ type: 'clean', nozzleId: id, at: nowStamp() }).nozzles.find((x) => x.nozzleId === id),
         replaceNozzle: (id) => run({ type: 'replace', nozzleId: id, at: nowStamp() }).nozzles.find((x) => x.nozzleId === id),
-        serviceZone: (index) => run({ type: 'serviceZone', zoneIndex: index, at: nowStamp() }).zones.find((x) => x.zoneIndex === index),
+        serviceZone: (index, measured) =>
+          run({ type: 'serviceZone', zoneIndex: index, measured, at: nowStamp() }).zones.find((x) => x.zoneIndex === index),
         calibrateSqueegee: () => run({ type: 'calibrate', at: nowStamp() }).squeegee,
         dispatchWorkOrder: (alertId) => void run({ type: 'dispatch', alertId }),
         resetEquipment: () => void run({ type: 'reset' }),

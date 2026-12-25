@@ -20,12 +20,20 @@ import {
 } from 'lucide-react';
 import { ThemeMode, SMTLineStatus } from '../../types/aoi';
 import { usePdMStore } from '../../stores/usePdMStore';
-import { equipmentHealth, isAlertOpen, nozzleStatusLabel, vacuumPct } from '../../lib/pdm';
+import { defaultZoneMeasurement, equipmentHealth, isAlertOpen, nozzleStatusLabel, vacuumPct, type ZoneMeasurement } from '../../lib/pdm';
+import { ZONE_MEASURE_RANGE } from '../../lib/pdmShared';
 
 interface PredictiveMaintenanceDashboardProps {
   activeLine: SMTLineStatus;
   themeMode?: ThemeMode;
 }
+
+const MEASURE_LABEL: Record<keyof ZoneMeasurement, string> = {
+  actualTempC: '실제 온도 °C',
+  vibrationMmPerSec: '팬 진동 mm/s',
+  heaterCurrentAmps: '히터 전류 A',
+  fanRpm: '팬 rpm',
+};
 
 export const PredictiveMaintenanceDashboard: React.FC<PredictiveMaintenanceDashboardProps> = ({
   activeLine,
@@ -48,6 +56,9 @@ export const PredictiveMaintenanceDashboard: React.FC<PredictiveMaintenanceDashb
   const dispatchWorkOrder = usePdMStore((s) => s.dispatchWorkOrder);
   const [activePdMTab, setActivePdMTab] = useState<'overview' | 'mounterNozzles' | 'spiSqueegee' | 'reflowOven'>('overview');
   const [actionToast, setActionToast] = useState<string | null>(null);
+  // 오븐 Zone 점검 뒤 다시 잰 값 입력(열린 Zone 번호와 입력 중인 값)
+  const [measureZone, setMeasureZone] = useState<number | null>(null);
+  const [measureDraft, setMeasureDraft] = useState<Record<keyof ZoneMeasurement, string>>({ actualTempC: '', vibrationMmPerSec: '', heaterCurrentAmps: '', fanRpm: '' });
 
   const equipment = { nozzles, zones: reflowZones, squeegee };
   const health = equipmentHealth(equipment, alerts);
@@ -73,10 +84,45 @@ export const PredictiveMaintenanceDashboard: React.FC<PredictiveMaintenanceDashb
     showToast(`노즐 #${nozzleId} 교체 완료: 새 노즐(마모 0%)로 바꿨고, 이 노즐의 경보가 닫히고 정비 이력에 남았습니다.`);
   };
 
-  const handleServiceZone = (zoneIndex: number) => {
-    const z = serviceZoneAction(zoneIndex);
+  const openMeasure = (zoneIndex: number) => {
+    const z = reflowZones.find((x) => x.zoneIndex === zoneIndex);
     if (!z) return;
-    showToast(`Zone ${zoneIndex} 점검 완료를 기록했습니다. 다시 잰 값: 실제 ${z.actualTempC}°C, 진동 ${z.vibrationMmPerSec} mm/s.`);
+    const d = defaultZoneMeasurement(z);
+    setMeasureDraft({
+      actualTempC: String(d.actualTempC),
+      vibrationMmPerSec: String(d.vibrationMmPerSec),
+      heaterCurrentAmps: String(d.heaterCurrentAmps),
+      fanRpm: String(d.fanRpm),
+    });
+    setMeasureZone(zoneIndex);
+  };
+
+  const measureError = (() => {
+    for (const [k, [lo, hi]] of Object.entries(ZONE_MEASURE_RANGE) as [keyof ZoneMeasurement, [number, number]][]) {
+      const raw = measureDraft[k].trim();
+      const v = Number(raw);
+      if (raw === '' || !Number.isFinite(v) || v < lo || v > hi) return `${MEASURE_LABEL[k]}는 ${lo}~${hi} 사이 숫자로 넣어 주세요.`;
+    }
+    return null;
+  })();
+
+  const handleServiceZone = (zoneIndex: number) => {
+    if (measureError) return;
+    const measured: ZoneMeasurement = {
+      actualTempC: Number(measureDraft.actualTempC),
+      vibrationMmPerSec: Number(measureDraft.vibrationMmPerSec),
+      heaterCurrentAmps: Number(measureDraft.heaterCurrentAmps),
+      fanRpm: Number(measureDraft.fanRpm),
+    };
+    const z = serviceZoneAction(zoneIndex, measured);
+    if (!z) return;
+    setMeasureZone(null);
+    const sign = z.tempDeltaC > 0 ? '+' : '';
+    showToast(
+      z.status === 'OPTIMAL'
+        ? `Zone ${zoneIndex} 점검 완료: 실제 ${z.actualTempC}°C(${sign}${z.tempDeltaC}°C), 진동 ${z.vibrationMmPerSec} mm/s로 정상(OPTIMAL)입니다. 경보가 닫히고 정비 이력에 남았습니다.`
+        : `Zone ${zoneIndex} 점검 값 기록: 실제 ${z.actualTempC}°C(${sign}${z.tempDeltaC}°C), 진동 ${z.vibrationMmPerSec} mm/s라 아직 ${z.status}입니다. 경보는 열린 채로 두고 재점검이 필요하다고 남겼습니다.`,
+    );
   };
 
   // Dispatch Work Order
@@ -560,7 +606,7 @@ export const PredictiveMaintenanceDashboard: React.FC<PredictiveMaintenanceDashb
               <div
                 key={zone.zoneIndex}
                 className={`p-3.5 rounded-xl border transition-all ${
-                  zone.status === 'DEGRADED'
+                  zone.status !== 'OPTIMAL'
                     ? isDark ? 'bg-rose-950/40 border-rose-700/80' : 'bg-rose-50 border-rose-300'
                     : isDark ? 'bg-slate-900/80 border-slate-800' : 'bg-slate-50 border-slate-200'
                 }`}
@@ -568,7 +614,7 @@ export const PredictiveMaintenanceDashboard: React.FC<PredictiveMaintenanceDashb
                 <div className="flex items-center justify-between mb-2">
                   <span className="font-bold text-xs">Zone #{zone.zoneIndex} ({zone.zoneType})</span>
                   <span className={`text-[9px] font-bold px-1.5 py-0.2 rounded uppercase ${
-                    zone.status === 'DEGRADED'
+                    zone.status !== 'OPTIMAL'
                       ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
                       : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
                   }`}>
@@ -598,16 +644,62 @@ export const PredictiveMaintenanceDashboard: React.FC<PredictiveMaintenanceDashb
                     </strong>
                   </div>
                 </div>
-                {zone.status !== 'OPTIMAL' && (
+                {zone.status !== 'OPTIMAL' && measureZone !== zone.zoneIndex && (
                   <button
                     type="button"
                     id={`btn-service-zone-${zone.zoneIndex}`}
-                    onClick={() => handleServiceZone(zone.zoneIndex)}
-                    title="히터·팬 점검을 마친 뒤 누릅니다. 다시 잰 값으로 바뀌고 정비 이력에 남습니다."
+                    onClick={() => openMeasure(zone.zoneIndex)}
+                    title="히터·팬 점검을 마친 뒤 누릅니다. 다시 잰 값을 넣으면 상태를 다시 판정하고 정비 이력에 남깁니다."
                     className="mt-3 w-full py-1.5 rounded-lg text-[11px] font-bold bg-rose-600 hover:bg-rose-500 text-white cursor-pointer"
                   >
                     점검 완료 기록
                   </button>
+                )}
+                {measureZone === zone.zoneIndex && (
+                  <form
+                    id={`zone-measure-form-${zone.zoneIndex}`}
+                    className="mt-3 space-y-1.5 text-[11px]"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      handleServiceZone(zone.zoneIndex);
+                    }}
+                  >
+                    <p className={isDark ? 'text-slate-400' : 'text-slate-500'}>점검 뒤 다시 잰 값(미리 넣은 값은 예시)</p>
+                    {(Object.keys(MEASURE_LABEL) as (keyof ZoneMeasurement)[]).map((k) => (
+                      <label key={k} className="flex items-center justify-between gap-2">
+                        <span className="text-slate-400 shrink-0">{MEASURE_LABEL[k]}</span>
+                        <input
+                          id={`zone-${zone.zoneIndex}-${k}`}
+                          type="number"
+                          inputMode="decimal"
+                          step="any"
+                          value={measureDraft[k]}
+                          onChange={(e) => setMeasureDraft((d) => ({ ...d, [k]: e.target.value }))}
+                          className={`w-20 px-1.5 py-0.5 rounded border font-mono text-right ${
+                            isDark ? 'bg-slate-900 border-slate-700 text-slate-100' : 'bg-white border-slate-300 text-slate-900'
+                          }`}
+                        />
+                      </label>
+                    ))}
+                    {measureError && <p className="text-rose-400">{measureError}</p>}
+                    <div className="flex gap-1.5 pt-1">
+                      <button
+                        type="submit"
+                        id={`btn-zone-measure-save-${zone.zoneIndex}`}
+                        disabled={!!measureError}
+                        className="flex-1 py-1.5 rounded-lg font-bold bg-rose-600 hover:bg-rose-500 text-white disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+                      >
+                        기록
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMeasureZone(null)}
+                        className={`flex-1 py-1.5 rounded-lg font-bold border cursor-pointer ${isDark ? 'border-slate-700 text-slate-300' : 'border-slate-300 text-slate-600'}`}
+                      >
+                        취소
+                      </button>
+                    </div>
+                  </form>
                 )}
               </div>
             ))}

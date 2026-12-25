@@ -270,11 +270,11 @@ export const PLAYBOOKS: Playbook[] = [
               '"최적화 파라미터 레시피 즉시 적용"을 누르고, 검사 레시피 편집기에서 바뀐 값을 확인합니다.',
             ],
             figures: {
-              baseFcr: '3.4', baseFpy: '96.2', baseEscape: '25',
+              baseFcr: '3.4', baseFpy: '96.2', baseEscape: '1.3',
               optFcr: '0.4', optFpy: '99.4', optEscape: '2',
-              nextEscape: '180', tombstoneNow: '5', tombstoneRec: '6',
+              nextEscape: '7.3', escapeLimit: '5', tombstoneNow: '5', tombstoneRec: '6',
             },
-            result: '기준점은 가성불량률 3.4%, FPY 96.2%, 유출 25 ppm이고, 최적점은 가성불량률 0.4%, FPY 99.4%, 유출 2 ppm입니다. 한 단계 더 풀면 유출이 180 ppm으로 늘어납니다. 툼스톤 허용 각도 추천은 5°에서 6°입니다.',
+            result: '기준점은 가성불량률 3.4%, FPY 96.2%, 유출 1.3 ppm이고, 최적점은 가성불량률 0.4%, FPY 99.4%, 유출 2 ppm입니다. 가성불량은 크게 줄고 유출은 조금 늘지만 허용치 5 ppm 안입니다. 한 단계 더 풀면 유출이 7.3 ppm으로 허용치를 넘습니다. 툼스톤 허용 각도 추천은 5°에서 6°입니다.',
             meaning: '임계값을 풀수록 가성불량은 줄지만, 어느 지점을 넘으면 실제 불량이 빠져나가는 유출이 급격히 늘어납니다.',
             decision: 'ROC 최적점까지만 완화하고, 유출이 급증하는 단계 앞에서 멈춥니다. 적용 후 레시피 버전을 기록합니다.',
             tips: [
@@ -817,8 +817,7 @@ export const PLAYBOOKS: Playbook[] = [
           {
             id: 'PB4-05',
             question: '리플로우 Zone 8 점검을 마쳤다. 오븐 상태를 어떻게 되돌리고 기록하나?',
-            coverage: 'partial',
-            coverageNote: '점검 뒤 값은 데모가 정한 재측정값(설정 -0.4°C, 진동 1.2 mm/s)입니다. 실제 측정값을 입력하는 칸은 아직 없습니다.',
+            coverage: 'full',
             demo: EQUIP_DEMO('처음 설비 상태'),
             path: [
               { label: '3.4 PdM · Reflow Oven', route: '/analytics/pdm' },
@@ -827,14 +826,17 @@ export const PLAYBOOKS: Playbook[] = [
             setup: 'Zone 8은 설정 250°C, 실제 246.8°C(-3.2°C), 팬 진동 4.8 mm/s로 DEGRADED입니다. 다른 Zone의 진동은 0.8~1.8 mm/s입니다.',
             steps: [
               'Reflow Oven 탭에서 Zone 8 카드의 값을 봅니다.',
-              '히터·팬 점검을 마친 뒤 Zone 8 카드의 "점검 완료 기록"을 누릅니다.',
+              '히터·팬 점검을 마친 뒤 Zone 8 카드의 "점검 완료 기록"을 누르고, 다시 잰 실제 온도·팬 진동·히터 전류·팬 rpm을 넣어 "기록"을 누릅니다(미리 넣은 값은 예시: 249.6°C, 1.2 mm/s, 29.0 A, 2,880 rpm).',
               '알림 종과 Closed-Loop에서 Zone 8이 빠졌는지, 설비 건전도 판정이 바뀌었는지 봅니다.',
             ],
-            figures: { actualAfter: '249.6', deltaAfter: '-0.4', vibrationAfter: '1.2', bellAfter: '2', maintAfter: '2', labelAfter: '즉시 정비 필요' },
+            figures: { actualAfter: '249.6', deltaAfter: '-0.4', vibrationAfter: '1.2', vibrationStillBad: '3.5', bellAfter: '2', maintAfter: '2', labelAfter: '즉시 정비 필요' },
             result: '점검 완료를 기록하면 Zone 8은 실제 249.6°C(-0.4°C), 진동 1.2 mm/s, OPTIMAL이 됩니다. 알림 종은 3건에서 2건, Closed-Loop "정비 먼저"는 3건에서 2건이 됩니다. 노즐 #7이 그대로라 설비 건전도 판정은 "즉시 정비 필요"로 남습니다.',
             meaning: '설정값을 올리는 대신 히터·팬을 점검해야 Zone 8이 정상으로 돌아옵니다(PB3-05). 점검 완료 기록은 그 결과를 다른 화면과 정비 이력에 남기는 단계입니다.',
             decision: '점검 완료를 기록한 뒤 오븐 프로파일러로 Zone 8 피크 온도를 다시 재고, 툼스톤 보정값(Closed-Loop의 소크 Zone 보정)을 보낼지는 그다음에 정합니다.',
-            tips: ['점검 완료 버튼은 DEGRADED인 Zone에만 보입니다.'],
+            tips: [
+              '점검 완료 버튼은 DEGRADED인 Zone에만 보입니다.',
+              '다시 잰 값이 아직 기준 밖이면(설정과 2°C 넘게 차이, 또는 진동 3 mm/s 초과, 예: 진동 3.5 mm/s) Zone은 DEGRADED로 남고 경보도 열린 채 "점검 기록 · 재점검 필요"로 이력에 남습니다.',
+            ],
           },
           {
             id: 'PB4-06',

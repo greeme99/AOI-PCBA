@@ -17,17 +17,18 @@ export const INITIAL_AUTOTUNE_RUNS: Record<string, AutoTuningRun> = {
     optimizedFPY: 99.4,
     baselineFalseCallRate: 3.4,
     optimizedFalseCallRate: 0.4,
-    baselineEscapePpm: 25,
+    baselineEscapePpm: 1.3,
     optimizedEscapePpm: 2,
     aucScore: 0.988,
+    // 유출 위험(ppm)은 놓친 비율(100 - 검출률)에 비례한다: 임계값을 풀수록(가성률이 낮을수록) 커진다.
     rocPoints: [
-      { thresholdIndex: 1, falsePositiveRate: 8.5, truePositiveRate: 99.9, fpySimulated: 91.5, escapeRiskPpm: 0.5 },
-      { thresholdIndex: 2, falsePositiveRate: 5.2, truePositiveRate: 99.8, fpySimulated: 94.8, escapeRiskPpm: 1.0 },
-      { thresholdIndex: 3, falsePositiveRate: 3.4, truePositiveRate: 99.6, fpySimulated: 96.2, escapeRiskPpm: 25.0 },
-      { thresholdIndex: 4, falsePositiveRate: 1.6, truePositiveRate: 99.5, fpySimulated: 98.2, escapeRiskPpm: 4.0 },
+      { thresholdIndex: 1, falsePositiveRate: 8.5, truePositiveRate: 99.9, fpySimulated: 91.5, escapeRiskPpm: 0.3 },
+      { thresholdIndex: 2, falsePositiveRate: 5.2, truePositiveRate: 99.8, fpySimulated: 94.8, escapeRiskPpm: 0.7 },
+      { thresholdIndex: 3, falsePositiveRate: 3.4, truePositiveRate: 99.6, fpySimulated: 96.2, escapeRiskPpm: 1.3 },
+      { thresholdIndex: 4, falsePositiveRate: 1.6, truePositiveRate: 99.5, fpySimulated: 98.2, escapeRiskPpm: 1.7 },
       { thresholdIndex: 5, falsePositiveRate: 0.4, truePositiveRate: 99.4, fpySimulated: 99.4, escapeRiskPpm: 2.0, isOptimalPoint: true },
-      { thresholdIndex: 6, falsePositiveRate: 0.1, truePositiveRate: 97.8, fpySimulated: 99.8, escapeRiskPpm: 180.0 },
-      { thresholdIndex: 7, falsePositiveRate: 0.05, truePositiveRate: 94.2, fpySimulated: 99.9, escapeRiskPpm: 420.0 },
+      { thresholdIndex: 6, falsePositiveRate: 0.1, truePositiveRate: 97.8, fpySimulated: 99.8, escapeRiskPpm: 7.3 },
+      { thresholdIndex: 7, falsePositiveRate: 0.05, truePositiveRate: 94.2, fpySimulated: 99.9, escapeRiskPpm: 19.3 },
     ],
     parameters: [
       {

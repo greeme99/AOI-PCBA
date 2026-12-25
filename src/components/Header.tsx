@@ -30,7 +30,6 @@ const IPC_OPTIONS: { value: IPCClass; label: string }[] = [
   { value: 'Class 3 (High Reliability / Automotive)' as IPCClass, label: 'Class 3' },
   { value: 'Class 2 (Dedicated Service)' as IPCClass, label: 'Class 2' },
   { value: 'Class 1 (General Electronic)' as IPCClass, label: 'Class 1' },
-  { value: 'Class 1 (General Electronic)' as IPCClass, label: 'Class 1' },
 ];
 
 // 헤더 구성(벤치마킹 반영): 왼쪽 = 화면 이름 + 지금 보는 대상(Line·PCB·IPC Class),

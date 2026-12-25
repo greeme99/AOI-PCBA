@@ -59,6 +59,7 @@ test('E-05 Zone 점검 값이 입력 범위 밖이면 기록 버튼이 잠긴다
 test('E-06 IPC Class는 모델 레시피를 따르고, 헤더에서 바꾸면 판정 패널·성적서·MES 이력이 함께 바뀐다', async ({ page }) => {
   await open(page, '/inspection', 'IOT-5G-COMM');
   await expect(page.locator('#header-ipc-class')).toHaveValue('Class 2 (Dedicated Service)');
+  await expect(page.locator('#header-ipc-class option')).toHaveText(['Class 3', 'Class 2', 'Class 1']);
   await open(page, '/inspection', 'ECU-2026-AUTO');
   await expect(page.locator('#header-ipc-class')).toHaveValue('Class 3 (High Reliability / Automotive)');
   await page.locator('#header-ipc-class').selectOption('Class 2 (Dedicated Service)');

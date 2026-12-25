@@ -73,3 +73,10 @@ defect-learning(결함 학습 DB), quality-certificate(검사 성적서).
 
 참고 자료(조사 대상): IPC-A-610(전자 조립품 합격 기준), IPC-7711/7721(리워크·수리), IPC-CFX(설비 간 메시지 표준),
 SMT 장비사 AOI 적용 사례. 표준 원문은 유료이므로 조항 번호와 요지만 인용한다.
+
+## 5. 화면 자동 테스트 (Playwright, Dec 25)
+- 실행: `npm run build && npm run e2e` (빌드한 서버를 3100번에 띄움). 운영 확인은 `BASE_URL=https://aoi-pcba-intelligence.onrender.com npm run e2e:smoke`(읽기만 함).
+- CI: `.github/workflows/e2e.yml`. PR마다 전체, main 병합 뒤에는 Render가 새 커밋(`/api/health`의 `commit`)을 올리면 `@smoke`.
+- 설비 정비 상태는 서버 한 곳에 공유되므로 테스트는 `workers: 1`, 매번 `/api/pdm/action {type:'reset'}`으로 시작한다. 운영 스모크는 상태를 바꾸지 않는다.
+- 새 플레이북을 넣으면: 수치는 `tests/playbooks.test.ts`에서 다시 계산하고, 화면 수치는 `e2e/playbookNN.spec.ts`에서 확인한다. 데모 열기는 `e2e/playbooks.spec.ts`가 모든 사례를 자동으로 돈다.
+- 셀렉터: `#board-status-badge[data-status]`, `[data-testid=defect-<RefDes>][data-review-status]`, `nozzle-card-N`, `zone-card-N`, `#spc-cpk-value`, `#header-ipc-class`, `#recipe-ipc-class`.

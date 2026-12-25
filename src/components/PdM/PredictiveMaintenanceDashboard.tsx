@@ -55,7 +55,8 @@ export const PredictiveMaintenanceDashboard: React.FC<PredictiveMaintenanceDashb
   const calibrateSqueegeeAction = usePdMStore((s) => s.calibrateSqueegee);
   const dispatchWorkOrder = usePdMStore((s) => s.dispatchWorkOrder);
   const [activePdMTab, setActivePdMTab] = useState<'overview' | 'mounterNozzles' | 'spiSqueegee' | 'reflowOven'>('overview');
-  const [actionToast, setActionToast] = useState<string | null>(null);
+  // tone: 정비가 끝났으면 success, 정비했지만 아직 정상이 아니면(재점검·교체 예약 필요) warning
+  const [actionToast, setActionToast] = useState<{ text: string; tone: 'success' | 'warning' } | null>(null);
   // 오븐 Zone 점검 뒤 다시 잰 값 입력(열린 Zone 번호와 입력 중인 값)
   const [measureZone, setMeasureZone] = useState<number | null>(null);
   const [measureDraft, setMeasureDraft] = useState<Record<keyof ZoneMeasurement, string>>({ actualTempC: '', vibrationMmPerSec: '', heaterCurrentAmps: '', fanRpm: '' });
@@ -65,8 +66,8 @@ export const PredictiveMaintenanceDashboard: React.FC<PredictiveMaintenanceDashb
   const openAlertList = alerts.filter((a) => isAlertOpen(a, equipment));
   const healthColor = health.label === '즉시 정비 필요' ? 'text-rose-400' : health.label === '주의' ? 'text-amber-400' : 'text-emerald-400';
 
-  const showToast = (text: string) => {
-    setActionToast(text);
+  const showToast = (text: string, tone: 'success' | 'warning' = 'success') => {
+    setActionToast({ text, tone });
     setTimeout(() => setActionToast(null), 6000);
   };
 
@@ -75,7 +76,10 @@ export const PredictiveMaintenanceDashboard: React.FC<PredictiveMaintenanceDashb
     const n = cleanNozzleAction(nozzleId);
     if (!n) return;
     const tail = n.status === 'HEALTHY' ? '상태가 양호로 돌아왔습니다.' : `마모 ${n.wearPercentage}%라 상태는 ${nozzleStatusLabel(n.status)} 그대로입니다. 교체를 예약하세요.`;
-    showToast(`노즐 #${nozzleId} 세척: 진공 ${n.currentVacuumKPa} kPa(${vacuumPct(n).toFixed(1)}%)로 회복, 자재 낙하 0회. ${tail}`);
+    showToast(
+      `노즐 #${nozzleId} 세척: 진공 ${n.currentVacuumKPa} kPa(${vacuumPct(n).toFixed(1)}%)로 회복, 자재 낙하 0회. ${tail}`,
+      n.status === 'HEALTHY' ? 'success' : 'warning',
+    );
   };
 
   const handleReplaceNozzle = (nozzleId: number) => {
@@ -122,6 +126,7 @@ export const PredictiveMaintenanceDashboard: React.FC<PredictiveMaintenanceDashb
       z.status === 'OPTIMAL'
         ? `Zone ${zoneIndex} 점검 완료: 실제 ${z.actualTempC}°C(${sign}${z.tempDeltaC}°C), 진동 ${z.vibrationMmPerSec} mm/s로 정상(OPTIMAL)입니다. 경보가 닫히고 정비 이력에 남았습니다.`
         : `Zone ${zoneIndex} 점검 값 기록: 실제 ${z.actualTempC}°C(${sign}${z.tempDeltaC}°C), 진동 ${z.vibrationMmPerSec} mm/s라 아직 ${z.status}입니다. 경보는 열린 채로 두고 재점검이 필요하다고 남겼습니다.`,
+      z.status === 'OPTIMAL' ? 'success' : 'warning',
     );
   };
 
@@ -185,15 +190,28 @@ export const PredictiveMaintenanceDashboard: React.FC<PredictiveMaintenanceDashb
 
       {/* Action Toast */}
       {actionToast && (
-        <div className="p-3.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-semibold flex items-center justify-between shadow-lg animate-in fade-in slide-in-from-top-2">
+        <div
+          id="pdm-action-toast"
+          role="status"
+          data-tone={actionToast.tone}
+          className={`p-3.5 rounded-xl border text-xs font-semibold flex items-center justify-between shadow-lg animate-in fade-in slide-in-from-top-2 ${
+            actionToast.tone === 'warning'
+              ? `bg-amber-500/15 border-amber-500/50 ${isDark ? 'text-amber-300' : 'text-amber-800'}`
+              : `bg-emerald-500/20 border-emerald-500/40 ${isDark ? 'text-emerald-300' : 'text-emerald-800'}`
+          }`}
+        >
           <div className="flex items-center space-x-2">
-            <Check className="w-4 h-4 text-emerald-400" />
-            <span>{actionToast}</span>
+            {actionToast.tone === 'warning' ? (
+              <AlertTriangle className="w-4 h-4 shrink-0 text-amber-500" />
+            ) : (
+              <Check className="w-4 h-4 shrink-0 text-emerald-500" />
+            )}
+            <span>{actionToast.text}</span>
           </div>
           <button
             type="button"
             onClick={() => setActionToast(null)}
-            className="text-emerald-400 hover:text-white text-xs cursor-pointer font-bold px-2"
+            className={`text-xs cursor-pointer font-bold px-2 ${actionToast.tone === 'warning' ? 'text-amber-600 hover:text-amber-400' : 'text-emerald-600 hover:text-emerald-400'}`}
           >
             닫기
           </button>

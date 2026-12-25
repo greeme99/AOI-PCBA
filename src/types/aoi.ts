@@ -474,6 +474,9 @@ export interface PdMAlertItem {
   impactIfIgnored: string;
   prescribedAction: string;
   autoWorkOrderCreated: boolean;
+  /** 이 경보가 가리키는 노즐·오븐 Zone. 그 설비가 정상으로 돌아오면 경보가 닫힌다 */
+  nozzleId?: number;
+  zoneIndex?: number;
 }
 
 // 3순위: 공정 검사 성적서 1-Click PDF 발행 (Inspection Quality Certificate / CoA)

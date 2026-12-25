@@ -13,13 +13,16 @@ import {
   Bell,
   Settings,
   RotateCcw,
+  ClipboardList,
 } from 'lucide-react';
 import { IPCClass } from '../types/aoi';
 import { useUIStore } from '../stores/useUIStore';
 import { useInspectionStore } from '../stores/useInspectionStore';
 import { boardOptions } from '../lib/boards';
 import { viewTitle, shortLineName, headerNotices } from '../lib/header';
-import { INITIAL_PDM_ALERTS } from '../mock/autotunePdmData';
+import { usePdMStore } from '../stores/usePdMStore';
+import { useModalStore } from '../stores/useModalStore';
+import { openAlerts } from '../lib/pdm';
 
 type OpenMenu = 'context' | 'bell' | 'settings' | null;
 
@@ -50,6 +53,12 @@ export const Header: React.FC = () => {
   const ipcClass = useInspectionStore((s) => s.ipcClass);
   const setIpcClass = useInspectionStore((s) => s.setIpcClass);
   const resetDemoData = useInspectionStore((s) => s.resetDemoData);
+  const pdmAlerts = usePdMStore((s) => s.alerts);
+  const nozzles = usePdMStore((s) => s.nozzles);
+  const zones = usePdMStore((s) => s.zones);
+  const squeegee = usePdMStore((s) => s.squeegee);
+  const resetEquipment = usePdMStore((s) => s.resetEquipment);
+  const openModal = useModalStore((s) => s.open);
 
   const isDark = themeMode === 'dark';
   const [openMenu, setOpenMenu] = useState<OpenMenu>(null);
@@ -90,7 +99,8 @@ export const Header: React.FC = () => {
   };
 
   const modelValue = boards[currentModelKey] ? currentModelKey : currentBoard.model;
-  const notices = headerNotices(currentBoard.defects, INITIAL_PDM_ALERTS);
+  // 정비를 마친 설비의 경보는 종에서 빠진다(3.4 PdM과 같은 설비 상태)
+  const notices = headerNotices(currentBoard.defects, openAlerts(pdmAlerts, { nozzles, zones, squeegee }));
   const hasCritical = notices.some((n) => n.severity === 'CRITICAL');
 
   const popover = `absolute top-full mt-2 z-50 rounded-lg border shadow-xl p-3 text-xs ${
@@ -308,15 +318,30 @@ export const Header: React.FC = () => {
                 {isFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
                 <span>{isFullscreen ? '전체 화면 끄기 (ESC)' : '전체 화면'}</span>
               </button>
+              <button
+                id="header-shift-handover"
+                type="button"
+                className={menuRow}
+                onClick={() => {
+                  setOpenMenu(null);
+                  openModal('shift-handover');
+                }}
+              >
+                <ClipboardList className="w-4 h-4 text-cyan-500" />
+                <span>교대 인계 요약</span>
+              </button>
               <div className={`my-1 border-t ${isDark ? 'border-slate-700' : 'border-slate-200'}`} />
               <button
                 id="btn-reset-demo"
                 type="button"
                 className={menuRow}
-                title="판정·레시피·가져온 보드를 데모 초기 상태로 되돌립니다"
+                title="판정·레시피·가져온 보드·설비 정비 기록을 데모 초기 상태로 되돌립니다"
                 onClick={() => {
                   setOpenMenu(null);
-                  if (window.confirm('판정 결과, 레시피 변경, 가져온 보드를 모두 처음 데모 상태로 되돌릴까요?')) resetDemoData();
+                  if (window.confirm('판정 결과, 레시피 변경, 가져온 보드, 설비 정비 기록을 모두 처음 데모 상태로 되돌릴까요?')) {
+                    resetDemoData();
+                    resetEquipment();
+                  }
                 }}
               >
                 <RotateCcw className="w-4 h-4 text-rose-500" />

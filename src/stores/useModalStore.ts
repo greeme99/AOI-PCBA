@@ -10,7 +10,8 @@ export type ModalName =
   | 'smartphone-camera'
   | 'closed-loop'
   | 'defect-learning'
-  | 'quality-certificate';
+  | 'quality-certificate'
+  | 'shift-handover';
 
 interface ModalState {
   activeModal: ModalName | null;

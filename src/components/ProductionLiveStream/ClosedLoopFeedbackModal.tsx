@@ -15,7 +15,7 @@ import {
   Check,
 } from 'lucide-react';
 import { ThemeMode, SMTLineStatus, PCBBoard } from '../../types/aoi';
-import { INITIAL_NOZZLES, INITIAL_REFLOW_ZONES, INITIAL_SQUEEGEE } from '../../mock/autotunePdmData';
+import { usePdMStore } from '../../stores/usePdMStore';
 import { closedLoopPlan, offsetsToSend, type PlanItem } from '../../lib/closedLoop';
 
 const MACHINES = [
@@ -48,11 +48,14 @@ export const ClosedLoopFeedbackModal: React.FC<ClosedLoopFeedbackModalProps> = (
   const [isTransmitting, setIsTransmitting] = useState(false);
   const [transmitted, setTransmitted] = useState(false);
   const isDark = themeMode === 'dark';
+  // 3.4 PdM과 같은 설비 상태를 쓴다. PdM에서 정비를 마치면 "정비 먼저" 항목이 여기서도 빠진다.
+  const nozzles = usePdMStore((s) => s.nozzles);
+  const zones = usePdMStore((s) => s.zones);
+  const squeegee = usePdMStore((s) => s.squeegee);
 
   if (!isOpen) return null;
 
-  // 3.4 PdM과 같은 설비 데이터를 쓴다(데모: PdM 화면에서 정비해도 여기에는 반영되지 않음)
-  const plan = closedLoopPlan(currentBoard, INITIAL_NOZZLES, INITIAL_REFLOW_ZONES, INITIAL_SQUEEGEE);
+  const plan = closedLoopPlan(currentBoard, nozzles, zones, squeegee);
   const offsetCount = offsetsToSend(plan).length;
   const maintenanceCount = plan.filter((p) => p.kind === 'maintenance').length;
 

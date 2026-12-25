@@ -19,12 +19,8 @@ import {
   Check,
 } from 'lucide-react';
 import { ThemeMode, SMTLineStatus } from '../../types/aoi';
-import {
-  INITIAL_NOZZLES,
-  INITIAL_SQUEEGEE,
-  INITIAL_REFLOW_ZONES,
-  INITIAL_PDM_ALERTS,
-} from '../../mock/autotunePdmData';
+import { usePdMStore } from '../../stores/usePdMStore';
+import { equipmentHealth, isAlertOpen, nozzleStatusLabel, vacuumPct } from '../../lib/pdm';
 
 interface PredictiveMaintenanceDashboardProps {
   activeLine: SMTLineStatus;
@@ -37,52 +33,59 @@ export const PredictiveMaintenanceDashboard: React.FC<PredictiveMaintenanceDashb
 }) => {
   const isDark = themeMode === 'dark';
 
-  const [nozzles, setNozzles] = useState(INITIAL_NOZZLES);
-  const [squeegee, setSqueegee] = useState(INITIAL_SQUEEGEE);
-  const [reflowZones, setReflowZones] = useState(INITIAL_REFLOW_ZONES);
-  const [alerts, setAlerts] = useState(INITIAL_PDM_ALERTS);
+  // 설비 상태와 정비 이력은 usePdMStore에 둔다(헤더 알림 종·Closed-Loop·교대 인계 요약이 같은 값을 읽는다)
+  const nozzles = usePdMStore((s) => s.nozzles);
+  const squeegee = usePdMStore((s) => s.squeegee);
+  const reflowZones = usePdMStore((s) => s.zones);
+  const alerts = usePdMStore((s) => s.alerts);
+  const maintenanceLog = usePdMStore((s) => s.log);
+  const cleanNozzleAction = usePdMStore((s) => s.cleanNozzle);
+  const replaceNozzleAction = usePdMStore((s) => s.replaceNozzle);
+  const serviceZoneAction = usePdMStore((s) => s.serviceZone);
+  const calibrateSqueegeeAction = usePdMStore((s) => s.calibrateSqueegee);
+  const dispatchWorkOrder = usePdMStore((s) => s.dispatchWorkOrder);
   const [activePdMTab, setActivePdMTab] = useState<'overview' | 'mounterNozzles' | 'spiSqueegee' | 'reflowOven'>('overview');
   const [actionToast, setActionToast] = useState<string | null>(null);
 
-  // Replace/Clean Nozzle Handler
-  const handleServiceNozzle = (nozzleId: number) => {
-    setNozzles((prev) =>
-      prev.map((n) =>
-        n.nozzleId === nozzleId
-          ? {
-              ...n,
-              currentVacuumKPa: -94.8,
-              pickupFailureCount24h: 0,
-              wearPercentage: 0,
-              remainingUsefulHours: 1000,
-              status: 'HEALTHY',
-              lastCleanedDate: new Date().toISOString().split('T')[0],
-            }
-          : n
-      )
-    );
-    setActionToast(`노즐 #${nozzleId}의 신품 교체 및 초음파 세척/진공 교정이 완료되었습니다.`);
-    setTimeout(() => setActionToast(null), 4000);
+  const equipment = { nozzles, zones: reflowZones, squeegee };
+  const health = equipmentHealth(equipment, alerts);
+  const openAlertList = alerts.filter((a) => isAlertOpen(a, equipment));
+  const healthColor = health.label === '즉시 정비 필요' ? 'text-rose-400' : health.label === '주의' ? 'text-amber-400' : 'text-emerald-400';
+
+  const showToast = (text: string) => {
+    setActionToast(text);
+    setTimeout(() => setActionToast(null), 6000);
+  };
+
+  // 세척: 막힘만 풀리고 마모는 그대로라, 마모가 큰 노즐은 주의·교체 상태가 남는다
+  const handleCleanNozzle = (nozzleId: number) => {
+    const n = cleanNozzleAction(nozzleId);
+    if (!n) return;
+    const tail = n.status === 'HEALTHY' ? '상태가 양호로 돌아왔습니다.' : `마모 ${n.wearPercentage}%라 상태는 ${nozzleStatusLabel(n.status)} 그대로입니다. 교체를 예약하세요.`;
+    showToast(`노즐 #${nozzleId} 세척: 진공 ${n.currentVacuumKPa} kPa(${vacuumPct(n).toFixed(1)}%)로 회복, 자재 낙하 0회. ${tail}`);
+  };
+
+  const handleReplaceNozzle = (nozzleId: number) => {
+    if (!replaceNozzleAction(nozzleId)) return;
+    showToast(`노즐 #${nozzleId}를 새 노즐로 교체했습니다. 이 노즐의 경보가 닫히고 정비 이력에 남았습니다.`);
+  };
+
+  const handleServiceZone = (zoneIndex: number) => {
+    const z = serviceZoneAction(zoneIndex);
+    if (!z) return;
+    showToast(`Zone ${zoneIndex} 점검 완료를 기록했습니다. 다시 잰 값: 실제 ${z.actualTempC}°C, 진동 ${z.vibrationMmPerSec} mm/s.`);
   };
 
   // Dispatch Work Order
   const handleDispatchWorkOrder = (alertId: string) => {
-    setAlerts((prev) =>
-      prev.map((a) => (a.id === alertId ? { ...a, autoWorkOrderCreated: true } : a))
-    );
-    setActionToast(`설비 보전 작업지시서(Work Order)를 만들었습니다(데모: MES 전송은 연동되지 않음).`);
-    setTimeout(() => setActionToast(null), 4000);
+    dispatchWorkOrder(alertId);
+    showToast(`설비 보전 작업지시서(Work Order)를 만들었습니다(데모: MES 전송은 연동되지 않음).`);
   };
 
   // Calibrate Squeegee
   const handleCalibrateSqueegee = () => {
-    setSqueegee((prev) => ({
-      ...prev,
-      leftRightPressureDeltaKg: 0.05,
-      status: 'NORMAL',
-    }));
-    setActionToast('스크린프린터 스퀴지 좌우 텐션 자동 밸런싱 교정이 완료되었습니다.');
-    setTimeout(() => setActionToast(null), 4000);
+    calibrateSqueegeeAction();
+    showToast('스크린프린터 스퀴지 좌우 압력 교정을 마쳤습니다. 인쇄 횟수(수명)는 그대로입니다.');
   };
 
   return (
@@ -123,7 +126,9 @@ export const PredictiveMaintenanceDashboard: React.FC<PredictiveMaintenanceDashb
             <Activity className="w-5 h-5 text-emerald-400" />
             <div>
               <div className="text-[10px] text-slate-400 font-semibold uppercase">전체 설비 건전도 (Health Index)</div>
-              <div className="text-sm font-bold font-mono text-emerald-400">91.4 / 100 pts (정상 가동)</div>
+              <div id="pdm-health-index" className={`text-sm font-bold font-mono ${healthColor}`}>
+                정상 설비 {health.pct}% ({health.normal}/{health.total}) · {health.label}
+              </div>
             </div>
           </div>
         </div>
@@ -220,16 +225,22 @@ export const PredictiveMaintenanceDashboard: React.FC<PredictiveMaintenanceDashb
                 <h3 className="font-bold text-sm">실시간 설비 예지정비 긴급 처방 알람 (PdM Actionable Alerts)</h3>
               </div>
               <span className="text-xs text-rose-400 font-mono font-bold">
-                {alerts.filter((a) => !a.autoWorkOrderCreated).length}건 조치 대기
+                열린 경보 {openAlertList.length}건 · 정비 오더 대기 {openAlertList.filter((a) => !a.autoWorkOrderCreated).length}건
               </span>
             </div>
 
             <div className="space-y-3">
-              {alerts.map((alt) => (
+              {alerts.map((alt) => {
+                const isOpen = isAlertOpen(alt, equipment);
+                return (
                 <div
                   key={alt.id}
+                  data-alert-id={alt.id}
+                  data-alert-open={isOpen ? 'true' : 'false'}
                   className={`p-4 rounded-xl border flex flex-col md:flex-row items-start md:items-center justify-between gap-4 transition-colors ${
-                    alt.severity === 'CRITICAL'
+                    !isOpen
+                      ? isDark ? 'bg-emerald-950/20 border-emerald-800/50 opacity-80' : 'bg-emerald-50 border-emerald-200 opacity-80'
+                      : alt.severity === 'CRITICAL'
                       ? isDark ? 'bg-rose-950/30 border-rose-800/60' : 'bg-rose-50 border-rose-200'
                       : alt.severity === 'WARNING'
                       ? isDark ? 'bg-amber-950/30 border-amber-800/60' : 'bg-amber-50 border-amber-200'
@@ -247,6 +258,11 @@ export const PredictiveMaintenanceDashboard: React.FC<PredictiveMaintenanceDashb
                       }`}>
                         {alt.severity}
                       </span>
+                      {!isOpen && (
+                        <span className="px-2 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-500 border border-emerald-500/30">
+                          해결됨 · 정비 완료
+                        </span>
+                      )}
                       <span className="text-xs font-bold">{alt.title}</span>
                       <span className="text-[11px] font-mono text-slate-400">({alt.componentTag})</span>
                     </div>
@@ -260,6 +276,7 @@ export const PredictiveMaintenanceDashboard: React.FC<PredictiveMaintenanceDashb
                   </div>
 
                   {/* RUL & Action Button */}
+                  {isOpen ? (
                   <div className="flex items-center space-x-4 shrink-0">
                     <div className="text-right">
                       <span className="text-[10px] text-slate-400 block uppercase">잔여 유효 수명 (RUL)</span>
@@ -291,9 +308,48 @@ export const PredictiveMaintenanceDashboard: React.FC<PredictiveMaintenanceDashb
                       )}
                     </button>
                   </div>
+                  ) : (
+                    <div className="text-xs font-bold text-emerald-500 shrink-0">정비 이력에 기록됨</div>
+                  )}
                 </div>
-              ))}
+                );
+              })}
             </div>
+          </div>
+
+          {/* 정비 이력: 교대가 바뀌거나 새로고침해도 남는다 */}
+          <div
+            id="pdm-maintenance-log"
+            className={`p-5 rounded-2xl border space-y-3 ${
+              isDark ? 'bg-slate-950/80 border-slate-800' : 'bg-white border-slate-200 shadow-sm'
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-2">
+                <Clock className="w-4 h-4 text-cyan-400" />
+                <h3 className="font-bold text-sm">정비 이력 (Maintenance Log)</h3>
+              </div>
+              <span className="text-xs text-slate-400 font-mono">{maintenanceLog.length}건</span>
+            </div>
+            {maintenanceLog.length === 0 ? (
+              <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                아직 기록이 없습니다. 노즐 세척·교체, 오븐 Zone 점검 완료, 스퀴지 교정을 하면 여기에 시각과 전후 값이 남습니다.
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {maintenanceLog.map((m) => (
+                  <li key={m.id} className={`p-3 rounded-xl border text-xs ${isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-slate-400">{m.at}</span>
+                      <strong>{m.target}</strong>
+                      <span className="px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-500 text-[10px] font-bold">{m.action}</span>
+                    </div>
+                    <div className={`mt-1 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>전: {m.before}</div>
+                    <div className="mt-0.5 text-emerald-500">후: {m.after}</div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
       )}
@@ -337,7 +393,7 @@ export const PredictiveMaintenanceDashboard: React.FC<PredictiveMaintenanceDashb
                         ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
                         : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
                     }`}>
-                      {noz.status === 'REPLACE_REQUIRED' ? '교체 요망' : noz.status === 'WARNING' ? '주의' : '양호'}
+                      {nozzleStatusLabel(noz.status)}
                     </span>
                   </div>
 
@@ -367,19 +423,34 @@ export const PredictiveMaintenanceDashboard: React.FC<PredictiveMaintenanceDashb
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => handleServiceNozzle(noz.nozzleId)}
-                  className={`w-full py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
-                    noz.status === 'REPLACE_REQUIRED'
-                      ? 'bg-rose-600 hover:bg-rose-500 text-white shadow-sm'
-                      : isDark
-                      ? 'bg-slate-800 hover:bg-slate-700 text-slate-300'
-                      : 'bg-slate-200 hover:bg-slate-300 text-slate-800'
-                  }`}
-                >
-                  {noz.status === 'REPLACE_REQUIRED' ? '신품 즉시 교체' : '초음파 세척'}
-                </button>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    id={`btn-clean-nozzle-${noz.nozzleId}`}
+                    onClick={() => handleCleanNozzle(noz.nozzleId)}
+                    title="막힘을 풀어 진공을 회복합니다. 마모와 남은 수명은 그대로입니다."
+                    className={`py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                      isDark ? 'bg-slate-800 hover:bg-slate-700 text-slate-300' : 'bg-slate-200 hover:bg-slate-300 text-slate-800'
+                    }`}
+                  >
+                    세척
+                  </button>
+                  <button
+                    type="button"
+                    id={`btn-replace-nozzle-${noz.nozzleId}`}
+                    onClick={() => handleReplaceNozzle(noz.nozzleId)}
+                    title="새 노즐로 바꿉니다. 마모 0%, 남은 수명 1,000시간."
+                    className={`py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                      noz.status === 'REPLACE_REQUIRED'
+                        ? 'bg-rose-600 hover:bg-rose-500 text-white shadow-sm'
+                        : isDark
+                        ? 'bg-slate-800 hover:bg-slate-700 text-slate-300'
+                        : 'bg-slate-200 hover:bg-slate-300 text-slate-800'
+                    }`}
+                  >
+                    교체
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -403,7 +474,7 @@ export const PredictiveMaintenanceDashboard: React.FC<PredictiveMaintenanceDashb
               onClick={handleCalibrateSqueegee}
               className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold cursor-pointer"
             >
-              1-Click 텐션 자동 밸런싱 교정
+              1-Click 좌우 압력 교정
             </button>
           </div>
 
@@ -498,6 +569,17 @@ export const PredictiveMaintenanceDashboard: React.FC<PredictiveMaintenanceDashb
                     </strong>
                   </div>
                 </div>
+                {zone.status !== 'OPTIMAL' && (
+                  <button
+                    type="button"
+                    id={`btn-service-zone-${zone.zoneIndex}`}
+                    onClick={() => handleServiceZone(zone.zoneIndex)}
+                    title="히터·팬 점검을 마친 뒤 누릅니다. 다시 잰 값으로 바뀌고 정비 이력에 남습니다."
+                    className="mt-3 w-full py-1.5 rounded-lg text-[11px] font-bold bg-rose-600 hover:bg-rose-500 text-white cursor-pointer"
+                  >
+                    점검 완료 기록
+                  </button>
+                )}
               </div>
             ))}
           </div>

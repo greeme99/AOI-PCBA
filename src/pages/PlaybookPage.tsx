@@ -8,6 +8,7 @@ const GUIDE_TAB = 'screens';
 import { useInspectionStore } from '../stores/useInspectionStore';
 import { useModalStore } from '../stores/useModalStore';
 import { useUIStore } from '../stores/useUIStore';
+import { usePdMStore } from '../stores/usePdMStore';
 
 const LAST_PLAYBOOK_KEY = 'aoi-pcba-last-playbook';
 
@@ -51,6 +52,8 @@ export default function PlaybookPage() {
     if (!s.demo) return;
     selectModel(s.demo.model);
     resetDemoData();
+    // 설비 사례(Playbook-04)는 노즐·오븐·스퀴지 상태와 정비 이력도 처음으로 되돌린다
+    if (s.demo.equipment) usePdMStore.getState().resetEquipment();
     const board = useInspectionStore.getState().boards[s.demo.model];
     selectLine(board.smtLine);
     if (s.demo.defectId) {

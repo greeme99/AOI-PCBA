@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { applyPdMAction, hasLocalWork, initialPdM, LOG_LIMIT, sanitizePdMAction, sanitizePdMSnapshot, type PdMSnapshot } from '../src/lib/pdmShared.ts';
-import { equipmentHealth, openAlerts } from '../src/lib/pdm.ts';
+import { equipmentHealth, openAlerts, zoneStatusFor } from '../src/lib/pdm.ts';
 
 const AT = '2026-12-25 19:50';
 
@@ -93,4 +93,30 @@ test('공유 전 기록이 있으면 되살릴 대상이다', () => {
   assert.equal(hasLocalWork({ ...initialPdM(), rev: 0 }), false);
   assert.equal(hasLocalWork({ ...applyPdMAction(initialPdM(), { type: 'calibrate', at: AT }).state, rev: 0 }), true);
   assert.equal(hasLocalWork({ ...initialPdM(), rev: 3 }), true);
+});
+
+test('오븐 Zone 판정 규칙은 처음 데모 데이터와 같다', () => {
+  for (const z of initialPdM().zones) assert.equal(zoneStatusFor(z.tempDeltaC, z.vibrationMmPerSec), z.status, `Zone ${z.zoneIndex}`);
+  assert.equal(zoneStatusFor(5.2, 1.0), 'OVERHEAT_ALERT');
+});
+
+test('Zone 점검 실측값: 기준 안이면 경보가 닫히고, 밖이면 재점검으로 남는다', () => {
+  const ok = applyPdMAction(initialPdM(), { type: 'serviceZone', zoneIndex: 8, measured: { actualTempC: 249.1, vibrationMmPerSec: 1.6, heaterCurrentAmps: 30.2, fanRpm: 2850 }, at: AT }).state;
+  const z = ok.zones.find((x) => x.zoneIndex === 8)!;
+  assert.deepEqual([z.actualTempC, z.tempDeltaC, z.vibrationMmPerSec, z.heaterCurrentAmps, z.fanRpm, z.status], [249.1, -0.9, 1.6, 30.2, 2850, 'OPTIMAL']);
+  assert.equal(ok.log[0].action, '히터·팬 점검 완료');
+  assert.ok(!openAlerts(ok.alerts, ok).some((a) => a.zoneIndex === 8));
+
+  const bad = applyPdMAction(initialPdM(), { type: 'serviceZone', zoneIndex: 8, measured: { actualTempC: 247.5, vibrationMmPerSec: 1.2, heaterCurrentAmps: 33, fanRpm: 2700 }, at: AT }).state;
+  assert.equal(bad.zones.find((x) => x.zoneIndex === 8)!.status, 'DEGRADED');
+  assert.equal(bad.log[0].action, '점검 기록 · 재점검 필요');
+  assert.ok(openAlerts(bad.alerts, bad).some((a) => a.zoneIndex === 8));
+});
+
+test('Zone 실측값 입력 검사: 범위 밖·숫자 아님은 거절', () => {
+  const m = { actualTempC: 249.6, vibrationMmPerSec: 1.2, heaterCurrentAmps: 29, fanRpm: 2880 };
+  assert.deepEqual(sanitizePdMAction({ type: 'serviceZone', zoneIndex: 8, measured: m }), { type: 'serviceZone', zoneIndex: 8, measured: m, at: undefined });
+  assert.ok('error' in sanitizePdMAction({ type: 'serviceZone', zoneIndex: 8, measured: { ...m, actualTempC: 900 } }));
+  assert.ok('error' in sanitizePdMAction({ type: 'serviceZone', zoneIndex: 8, measured: { ...m, fanRpm: '2880' } }));
+  assert.ok('error' in sanitizePdMAction({ type: 'serviceZone', zoneIndex: 8, measured: { ...m, vibrationMmPerSec: -1 } }));
 });

@@ -10,6 +10,7 @@ import {
   replaceNozzle,
   serviceZone,
   squeegeeSummary,
+  type ZoneMeasurement,
   zoneSummary,
   type MaintenanceLogEntry,
 } from './pdm.ts';
@@ -31,7 +32,7 @@ export interface SharedPdM extends PdMSnapshot {
 export type PdMAction =
   | { type: 'clean'; nozzleId: number; at?: string }
   | { type: 'replace'; nozzleId: number; at?: string }
-  | { type: 'serviceZone'; zoneIndex: number; at?: string }
+  | { type: 'serviceZone'; zoneIndex: number; measured?: ZoneMeasurement; at?: string }
   | { type: 'calibrate'; at?: string }
   | { type: 'dispatch'; alertId: string }
   | { type: 'reset' };
@@ -87,11 +88,13 @@ export function applyPdMAction(s: PdMSnapshot, a: PdMAction): { state: PdMSnapsh
     case 'serviceZone': {
       const z = s.zones.find((x) => x.zoneIndex === a.zoneIndex);
       if (!z) return { state: s, changed: false };
-      const next = serviceZone(z);
+      const next = serviceZone(z, a.measured);
+      // 다시 잰 값이 아직 기준 밖이면 경보는 열린 채로 두고, 재점검이 필요하다고 남긴다
+      const label = next.status === 'OPTIMAL' ? '히터·팬 점검 완료' : '점검 기록 · 재점검 필요';
       return {
         state: withLog(
           { zones: s.zones.map((x) => (x.zoneIndex === z.zoneIndex ? next : x)) },
-          logEntry(at, `리플로우 Zone ${z.zoneIndex} (${z.zoneType})`, '히터·팬 점검 완료', zoneSummary(z), zoneSummary(next)),
+          logEntry(at, `리플로우 Zone ${z.zoneIndex} (${z.zoneType})`, label, zoneSummary(z), zoneSummary(next)),
         ),
         changed: true,
       };
@@ -124,8 +127,12 @@ export function sanitizePdMAction(body: unknown): PdMAction | { error: string } 
     case 'clean':
     case 'replace':
       return isInt(body.nozzleId) ? { type: body.type, nozzleId: body.nozzleId, at } : { error: '노즐 번호가 없습니다.' };
-    case 'serviceZone':
-      return isInt(body.zoneIndex) ? { type: 'serviceZone', zoneIndex: body.zoneIndex, at } : { error: 'Zone 번호가 없습니다.' };
+    case 'serviceZone': {
+      if (!isInt(body.zoneIndex)) return { error: 'Zone 번호가 없습니다.' };
+      if (body.measured === undefined) return { type: 'serviceZone', zoneIndex: body.zoneIndex, at };
+      const measured = sanitizeZoneMeasurement(body.measured);
+      return 'error' in measured ? measured : { type: 'serviceZone', zoneIndex: body.zoneIndex, measured, at };
+    }
     case 'calibrate':
       return { type: 'calibrate', at };
     case 'dispatch':
@@ -135,6 +142,25 @@ export function sanitizePdMAction(body: unknown): PdMAction | { error: string } 
     default:
       return { error: '알 수 없는 정비 작업입니다.' };
   }
+}
+
+/** 오븐에서 다시 잰 값 검사: 숫자이고 실제로 나올 수 있는 범위여야 한다 */
+export const ZONE_MEASURE_RANGE: Record<keyof ZoneMeasurement, [number, number]> = {
+  actualTempC: [0, 400],
+  vibrationMmPerSec: [0, 50],
+  heaterCurrentAmps: [0, 100],
+  fanRpm: [0, 10000],
+};
+
+export function sanitizeZoneMeasurement(v: unknown): ZoneMeasurement | { error: string } {
+  if (!isObj(v)) return { error: '측정값 형식이 올바르지 않습니다.' };
+  const out = {} as ZoneMeasurement;
+  for (const [k, [lo, hi]] of Object.entries(ZONE_MEASURE_RANGE) as [keyof ZoneMeasurement, [number, number]][]) {
+    const x = v[k];
+    if (typeof x !== 'number' || !Number.isFinite(x) || x < lo || x > hi) return { error: `측정값 ${k}는 ${lo}~${hi} 사이 숫자여야 합니다.` };
+    out[k] = x;
+  }
+  return out;
 }
 
 // 브라우저 저장본으로 되살릴 때 바꿀 수 있는 값만 받는다(이름·정격값 등은 데모 데이터 그대로).

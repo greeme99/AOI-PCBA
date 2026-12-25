@@ -47,9 +47,47 @@ export function replaceNozzle(n: NozzleHealthStatus, today: string): NozzleHealt
   return { ...n, currentVacuumKPa: -94.8, pickupFailureCount24h: 0, wearPercentage: 0, remainingUsefulHours: 1000, status: 'HEALTHY', lastCleanedDate: today };
 }
 
-/** 히터·팬 점검을 마친 뒤 다시 잰 값(데모). 설정 온도와 0.4°C 차이, 진동 1.2 mm/s로 돌아온다. */
-export function serviceZone(z: ReflowZoneTelemetry): ReflowZoneTelemetry {
-  return { ...z, actualTempC: round1(z.setpointTempC - 0.4), tempDeltaC: -0.4, heaterCurrentAmps: 29.0, fanRpm: 2880, vibrationMmPerSec: 1.2, degradationIndex: 18, status: 'OPTIMAL' };
+/** 점검 뒤 다시 잰 값. 입력하지 않으면 데모 값(설정 -0.4°C, 진동 1.2 mm/s, 히터 29.0 A, 팬 2,880 rpm)을 쓴다. */
+export interface ZoneMeasurement {
+  actualTempC: number;
+  vibrationMmPerSec: number;
+  heaterCurrentAmps: number;
+  fanRpm: number;
+}
+
+export const defaultZoneMeasurement = (z: Pick<ReflowZoneTelemetry, 'setpointTempC'>): ZoneMeasurement => ({
+  actualTempC: round1(z.setpointTempC - 0.4),
+  vibrationMmPerSec: 1.2,
+  heaterCurrentAmps: 29.0,
+  fanRpm: 2880,
+});
+
+/**
+ * 오븐 Zone 상태 판정: 설정보다 5°C 이상 높으면 과열, 설정과 2°C 넘게 차이 나거나 팬 진동이 3 mm/s를 넘으면 열화.
+ * 처음 데모 데이터(Zone 8만 -3.2°C·4.8 mm/s로 열화)도 이 규칙과 같다.
+ */
+export function zoneStatusFor(tempDeltaC: number, vibrationMmPerSec: number): ReflowZoneTelemetry['status'] {
+  if (tempDeltaC >= 5) return 'OVERHEAT_ALERT';
+  if (Math.abs(tempDeltaC) > 2 || vibrationMmPerSec > 3) return 'DEGRADED';
+  return 'OPTIMAL';
+}
+
+/** 히터·팬 점검을 마친 뒤 다시 잰 값으로 바꾼다. 상태와 열화 지수는 잰 값으로 다시 판정한다. */
+export function serviceZone(z: ReflowZoneTelemetry, m: ZoneMeasurement = defaultZoneMeasurement(z)): ReflowZoneTelemetry {
+  const actualTempC = round1(m.actualTempC);
+  const tempDeltaC = round1(actualTempC - z.setpointTempC);
+  const vibrationMmPerSec = round1(m.vibrationMmPerSec);
+  const degradationIndex = Math.min(100, Math.round(Math.abs(tempDeltaC) * 10 + vibrationMmPerSec * 12));
+  return {
+    ...z,
+    actualTempC,
+    tempDeltaC,
+    heaterCurrentAmps: round1(m.heaterCurrentAmps),
+    fanRpm: Math.round(m.fanRpm),
+    vibrationMmPerSec,
+    degradationIndex,
+    status: zoneStatusFor(tempDeltaC, vibrationMmPerSec),
+  };
 }
 
 /** 스퀴지 좌우 압력 교정. 인쇄 횟수(수명)는 그대로다. */

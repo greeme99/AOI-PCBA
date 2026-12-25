@@ -147,6 +147,18 @@ test('PB1-07 오토튠 ROC 기준점·최적점과 툼스톤 추천값', () => {
     [s.figures.optFcr, s.figures.optFpy, s.figures.optEscape],
   );
   assert.equal(String(next.escapeRiskPpm), s.figures.nextEscape);
+  // 임계값을 풀수록(검출률이 낮을수록) 유출은 커져야 하고, 놓친 비율에 비례한다
+  const pts = [...run.rocPoints].sort((x, y) => x.thresholdIndex - y.thresholdIndex);
+  for (let i = 1; i < pts.length; i++) {
+    assert.ok(pts[i].truePositiveRate <= pts[i - 1].truePositiveRate, `검출률 순서 ${pts[i].thresholdIndex}`);
+    assert.ok(pts[i].escapeRiskPpm > pts[i - 1].escapeRiskPpm, `유출 순서 ${pts[i].thresholdIndex}`);
+  }
+  const perMiss = opt.escapeRiskPpm / (100 - opt.truePositiveRate);
+  for (const p of pts) assert.ok(Math.abs(p.escapeRiskPpm - (100 - p.truePositiveRate) * perMiss) <= 0.2, `유출 비례 ${p.thresholdIndex}`);
+  assert.equal(run.baselineEscapePpm, base.escapeRiskPpm);
+  assert.equal(run.optimizedEscapePpm, opt.escapeRiskPpm);
+  const limit = Number(s.figures.escapeLimit);
+  assert.ok(opt.escapeRiskPpm <= limit && next.escapeRiskPpm > limit);
   const tomb = run.parameters.find((p) => p.paramKey === 'tombstoneMaxAngleDeg')!;
   assert.equal(String(INITIAL_RECIPES['ECU-2026-AUTO'].algorithms.tombstoneMaxAngleDeg), s.figures.tombstoneNow);
   assert.equal(String(tomb.currentValue), s.figures.tombstoneNow);
@@ -562,6 +574,14 @@ test('PB4-04·05 정비하면 알림 종과 Closed-Loop에서 빠진다', async 
   assert.equal(String(bell(after8)), s5.figures.bellAfter);
   assert.equal(String(maint(after8)), s5.figures.maintAfter);
   assert.equal(equipmentHealth(after8, pd.INITIAL_PDM_ALERTS).label, s5.figures.labelAfter);
+  // 예시값을 그대로 넣은 것과 같고, 진동이 아직 높으면 DEGRADED로 남아 경보도 열린다
+  const z8Init = base.zones.find((z) => z.zoneIndex === 8)!;
+  const typed = serviceZone(z8Init, { actualTempC: 249.6, vibrationMmPerSec: 1.2, heaterCurrentAmps: 29.0, fanRpm: 2880 });
+  assert.deepEqual(typed, z8);
+  const stillBad = serviceZone(z8Init, { actualTempC: 249.6, vibrationMmPerSec: Number(s5.figures.vibrationStillBad), heaterCurrentAmps: 29.0, fanRpm: 2880 });
+  assert.equal(stillBad.status, 'DEGRADED');
+  const bad8 = { ...base, zones: base.zones.map((z) => (z.zoneIndex === 8 ? stillBad : z)) };
+  assert.equal(String(bell(bad8)), s4.figures.bellBefore);
 });
 
 test('PB4-07 MES Audit: 6줄, FAIL 2줄, CSV 11열', async () => {

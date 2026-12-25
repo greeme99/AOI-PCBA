@@ -1,5 +1,5 @@
 import type { InspectionCertificate, PCBBoard, SMTLineStatus } from '../types/aoi';
-import { measuredLabel, REVIEW_STATUS_LABEL, specLabel } from './defects.ts';
+import { measuredLabel, REVIEW_STATUS_LABEL, specLabel, type RecipeLimits } from './defects.ts';
 
 const STATUS: Record<PCBBoard['status'], InspectionCertificate['complianceStatus']> = {
   PASS: 'PASSED_CERTIFIED',
@@ -22,7 +22,7 @@ export function buildCertificate(
   cpk: number,
   line?: LineTotals,
   now: Date = new Date(),
-  recipe?: { algorithms: { tombstoneMaxAngleDeg: number }; ipcClass?: InspectionCertificate['ipcClass'] },
+  recipe?: { algorithms: RecipeLimits; ipcClass?: InspectionCertificate['ipcClass'] },
 ): InspectionCertificate {
   const open = board.defects.filter((d) => !['FALSE_CALL', 'REWORK_COMPLETED'].includes(d.reviewStatus)).length;
   // 한국 시간으로 표기

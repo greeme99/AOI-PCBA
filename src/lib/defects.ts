@@ -45,11 +45,18 @@ export const REVIEW_STATUS_LABEL: Record<ReviewStatus, string> = {
  * 결함 카드의 규격(IPC Standard) 표기. 툼스톤 허용 각도는 레시피 값을 기준으로 삼는다.
  * (예전에는 레시피 12°, 결함 카드 5°, 오토튠 3°로 화면마다 달랐다)
  */
+/** 결함 카드 기준에 쓰는 레시피 값 */
+export type RecipeLimits = { tombstoneMaxAngleDeg: number; solderHeightMinUm?: number; coplanarityMaxUm?: number };
+
 export function specLabel(
   d: Pick<InspectionDefect, 'type' | 'standardLimit'>,
-  recipe?: { algorithms: { tombstoneMaxAngleDeg: number } },
+  recipe?: { algorithms: RecipeLimits },
 ): string {
-  if (d.type === 'TOMBSTONE' && recipe) return `Max Lift Angle: ${recipe.algorithms.tombstoneMaxAngleDeg.toFixed(1)} deg (레시피)`;
+  // 레시피로 판정하는 값은 레시피에서 읽는다(예전엔 솔더 최소 높이·동일평면도가 데모 데이터 글자 그대로라, 레시피를 바꿔도 카드 기준이 안 바뀜)
+  const a = recipe?.algorithms;
+  if (d.type === 'TOMBSTONE' && a) return `Max Lift Angle: ${a.tombstoneMaxAngleDeg.toFixed(1)} deg (레시피)`;
+  if (d.type === 'INSUFFICIENT_SOLDER' && a?.solderHeightMinUm !== undefined) return `Min Solder Height: ${a.solderHeightMinUm}um (레시피), Max Voids: 15%`;
+  if (d.type === 'LIFTED_LEAD' && a?.coplanarityMaxUm !== undefined) return `Max Coplanarity: ${a.coplanarityMaxUm}um (레시피)`;
   return d.standardLimit || '-';
 }
 

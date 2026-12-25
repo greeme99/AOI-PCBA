@@ -36,7 +36,7 @@ const active = (board: typeof ecu) => board.defects.filter((d) => !['FALSE_CALL'
 test('사례 ID가 유일하고, 모든 경로가 실제 라우트나 창으로 이어진다', () => {
   const ids = [...PLAYBOOKS.map((p) => p.id), ...scenarios.map((s) => s.id)];
   assert.equal(new Set(ids).size, ids.length);
-  assert.equal(scenarios.length, 32);
+  assert.equal(scenarios.length, 40);
   for (const pb of PLAYBOOKS) assert.equal(pb.chapters.reduce((n, ch) => n + ch.scenarios.length, 0), 8, pb.code);
   for (const s of scenarios) {
     assert.ok(s.path.length > 0, s.id);
@@ -631,4 +631,91 @@ test('PB4-06·08 교대 인계 요약: 정비 전후 할 일·경보·건전도'
   const text = handoverText(h1, '2026-12-25 17:00');
   assert.ok(text.startsWith('[교대 인계] 2026-12-25 17:00'));
   assert.ok(text.includes('열린 설비 경보 0건') && text.includes('이번 정비 2건'));
+});
+
+test('PB5-01 Class 3 → 2: IPC 최소 필렛 참고선만 내려가고, Q1은 레시피·IPC 기준 모두 밑돈다', async () => {
+  const { ipcMinFilletUm, classLabel, classOf } = await import('../src/lib/ipcClass.ts');
+  const s = byId('PB5-01');
+  const q1 = defect(ecu, 'DEF-005');
+  assert.equal(classLabel(classOf(INITIAL_RECIPES, 'ECU-2026-AUTO')), s.figures.before);
+  assert.equal(String(ipcMinFilletUm('Class 3 (High Reliability / Automotive)')), s.figures.minBefore);
+  assert.equal(String(ipcMinFilletUm('Class 2 (Dedicated Service)')), s.figures.minAfter);
+  assert.equal(String(q1.measuredSolderHeight), s.figures.q1);
+  assert.equal(String(INITIAL_RECIPES['ECU-2026-AUTO'].algorithms.solderHeightMinUm), s.figures.recipeMin);
+  assert.ok(q1.measuredSolderHeight! < ipcMinFilletUm('Class 2 (Dedicated Service)'));
+  const cert = buildCertificate(ecu, { ipcClass: 'Class 3 (High Reliability / Automotive)', criticalDefectLogs: [], solderJointSamples: [] } as any, 1, undefined, new Date(0), { ...INITIAL_RECIPES['ECU-2026-AUTO'], ipcClass: 'Class 2 (Dedicated Service)' });
+  assert.equal(classLabel(cert.ipcClass), s.figures.after);
+});
+
+const tuned = () => {
+  const run = INITIAL_AUTOTUNE_RUNS['ECU-2026-AUTO'];
+  const r = INITIAL_RECIPES['ECU-2026-AUTO'];
+  return {
+    run,
+    before: r,
+    after: { ...r, version: `${r.version.split('-')[0]}.1-AI-Optimized`, algorithms: { ...r.algorithms, ...Object.fromEntries(run.parameters.map((p) => [p.paramKey, p.recommendedValue])) } },
+  };
+};
+
+test('PB5-02 Auto-Tune 적용: 버전과 네 임계값', () => {
+  const s = byId('PB5-02');
+  const { run, before, after } = tuned();
+  assert.equal(before.version, s.figures.from);
+  assert.equal(after.version, s.figures.to);
+  const pair = (k: string) => `${(before.algorithms as any)[k]} → ${(after.algorithms as any)[k]}`;
+  assert.equal(pair('solderHeightMinUm'), s.figures.solderMin);
+  assert.equal(pair('solderBridgeThreshold'), s.figures.bridge);
+  assert.equal(pair('placementToleranceMm'), s.figures.placement);
+  assert.equal(pair('tombstoneMaxAngleDeg'), s.figures.tombstone);
+  assert.equal(run.parameters.length, 4);
+});
+
+test('PB5-03·04 기준을 풀어도 Q1·C34는 불량으로 남는다', () => {
+  const { before, after } = tuned();
+  const q = byId('PB5-03');
+  const q1 = defect(ecu, 'DEF-005');
+  assert.equal(String(q1.measuredSolderHeight), q.figures.measured);
+  assert.equal(specLabel(q1, before), `Min Solder Height: ${q.figures.before}um (레시피), Max Voids: 15%`);
+  assert.equal(specLabel(q1, after), `Min Solder Height: ${q.figures.after}um (레시피), Max Voids: 15%`);
+  assert.equal(String(after.algorithms.solderHeightMinUm - q1.measuredSolderHeight!), q.figures.gap);
+  const t = byId('PB5-04');
+  const c34 = defect(ecu, 'DEF-002');
+  assert.equal(measuredLabel(c34), `들림 각 ${t.figures.measured}°`);
+  assert.equal(specLabel(c34, before), `Max Lift Angle: ${t.figures.before} deg (레시피)`);
+  assert.equal(specLabel(c34, after), `Max Lift Angle: ${t.figures.after} deg (레시피)`);
+  assert.ok(Number(t.figures.measured) > after.algorithms.tombstoneMaxAngleDeg);
+});
+
+test('PB5-05·06 SPC 세 항목 Cpk와 X-Shift 치우침', () => {
+  const s = byId('PB5-05');
+  assert.equal(f2(seriesCapability(SPC_SAMPLE_SERIES, 'shiftX').cpk), s.figures.shiftX);
+  assert.equal(f2(seriesCapability(SPC_SAMPLE_SERIES, 'solderHeight').cpk), s.figures.solder);
+  assert.equal(f2(seriesCapability(SPC_SAMPLE_SERIES, 'rotationTheta').cpk), s.figures.theta);
+  const x = byId('PB5-06');
+  const c = seriesCapability(SPC_SAMPLE_SERIES, 'shiftX');
+  assert.equal(f2(c.cp), x.figures.cp);
+  assert.equal(f2(c.cpk), x.figures.cpk);
+  assert.equal(`+${c.mean.toFixed(3)}`, x.figures.mean);
+  assert.equal(c.sd.toFixed(3), x.figures.sd);
+  assert.equal(`±${SPEC_LIMITS.shiftX.usl}`, x.figures.limit);
+  assert.ok(c.cp < 1.33);
+});
+
+test('PB5-07·08 성적서 도장 단계와 Cpk·FPY', () => {
+  const s = byId('PB5-07');
+  const template = { criticalDefectLogs: [], solderJointSamples: [] } as any;
+  const withStatus = (rs: (id: string) => string) => {
+    const defects = ecu.defects.map((d) => ({ ...d, reviewStatus: rs(d.id) as any }));
+    return { ...ecu, defects, status: boardStatusFromDefects(defects) };
+  };
+  assert.equal(String(active(ecu)), s.figures.open);
+  const stamp = (b: typeof ecu) => buildCertificate(b, template, 1).complianceStatus;
+  assert.equal(stamp(ecu), 'REJECTED');
+  assert.equal(stamp(withStatus((id) => (id === 'DEF-001' ? 'REWORK_SENT' : 'FALSE_CALL'))), 'CONDITIONAL_PASS');
+  assert.equal(stamp(withStatus((id) => (id === 'DEF-001' ? 'REWORK_COMPLETED' : 'FALSE_CALL'))), 'PASSED_CERTIFIED');
+  const r = byId('PB5-08');
+  const line = INITIAL_SMT_LINES.find((l) => l.id === ecu.smtLine)!;
+  const cert = buildCertificate(ecu, template, seriesCapability(SPC_SAMPLE_SERIES, 'shiftX').cpk, line);
+  assert.equal(f2(cert.cpkIndex), r.figures.cpk);
+  assert.equal(String(cert.fpyPercentage), r.figures.fpy);
 });

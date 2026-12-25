@@ -233,6 +233,21 @@ GitHub Actions(`.github/workflows/e2e.yml`)가 빌드한 서버를 띄워 Playwr
 | B-05 | 노즐 #4 마모 78% | 세척해도 주의, 교체하면 양호 |
 | B-06 | 결함 1건만 미판정 | 보드 FAIL, 마지막 1건 처리 후 PASS |
 
+## 5-6. Playbook-05 (기준 변경과 품질 보고, Dec 25)
+
+사례 8건: PB5-01 IPC Class 3 → 2, PB5-02 Auto-Tune 적용 내역, PB5-03 솔더 최소 높이 완화와 Q1, PB5-04 툼스톤 각 완화와 C34, PB5-05 Cpk 1.33 미만 항목, PB5-06 X-Shift 치우침 vs 산포, PB5-07 성적서 REJECTED → PASSED, PB5-08 성적서 Cpk 보고(부분).
+
+수치는 `tests/playbooks.test.ts`, 화면 표시는 `e2e/playbook05.spec.ts`로 확인한다.
+
+사례를 만들며 고친 화면:
+
+| # | 화면 | 고친 내용 |
+|---|---|---|
+| 37 | Triage 결함 카드·성적서 | 솔더 최소 높이(Q1)·리드 동일평면도(IOT U1) 기준을 데모 글자 대신 레시피 값으로. Auto-Tune 적용 뒤 카드 기준이 75 → 68 µm로 바뀜 |
+| 38 | 헤더·판정 패널·성적서·MES | IPC Class를 모델 레시피 값으로(5-5절 E-06) |
+
+남은 제한: 3D Profiler의 IPC 최소 필렛 선(Class 3 65 µm, 그 밖 45 µm)은 참고선이고, 판정은 레시피 솔더 최소 높이로 한다. 성적서 Cpk는 X-Shift 한 항목이다.
+
 ## 6. 다음 단계 (스킬 4~7단계)
 1. 데모 데이터 고정(S5) → 플레이북 수치 재현 테스트의 전제.
 2. ~~Playbook-01~~ 완료(4절). ~~화면별 사용설명서~~ 완료(Playbook 화면의 "화면 설명서" 탭).

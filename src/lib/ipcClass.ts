@@ -15,3 +15,8 @@ export function classLabel(cls: string): string {
 export function classOf(recipes: Record<string, Pick<InspectionRecipe, 'ipcClass'>>, modelKey: string): IPCClass {
   return recipes[modelKey]?.ipcClass ?? DEFAULT_IPC_CLASS;
 }
+
+/** 3D Profiler의 IPC 최소 필렛 높이 참고선(µm). 판정은 레시피 솔더 최소 높이로 한다. */
+export function ipcMinFilletUm(cls: string): number {
+  return cls.includes('Class 3') ? 65 : 45;
+}

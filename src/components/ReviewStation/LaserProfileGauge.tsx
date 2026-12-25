@@ -7,6 +7,7 @@ import {
   Compass,
 } from 'lucide-react';
 import { InspectionDefect, ThemeMode, IPCClass, PCBComponent } from '../../types/aoi';
+import { ipcMinFilletUm } from '../../lib/ipcClass';
 
 interface LaserProfileGaugeProps {
   defect: InspectionDefect | null;
@@ -82,7 +83,7 @@ export const LaserProfileGauge: React.FC<LaserProfileGaugeProps> = ({
   const lineD = `M 20,${baselineY} L ${points.join(' L ')}`;
 
   // IPC Standard min requirement (e.g. 50 um min fillet height for Class 3)
-  const minRequiredHeight = ipcClass.includes('Class 3') ? 65 : 45;
+  const minRequiredHeight = ipcMinFilletUm(ipcClass);
   const minFilletY = baselineY - minRequiredHeight * 0.38;
 
   const wettingAngle = defect.type === 'COLD_SOLDER' ? 98 : isTombstone ? 74 : 32.5;

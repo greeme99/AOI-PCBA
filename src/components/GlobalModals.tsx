@@ -10,6 +10,7 @@ import { AutoTeachingModal } from './AutoTeaching/AutoTeachingModal';
 import { ReworkRepairStationModal } from './ReworkStation/ReworkRepairStationModal';
 import { DefectLearningDatabaseModal } from './AIAssistant/DefectLearningDatabaseModal';
 import { QualityCertificateModal } from './Report/QualityCertificateModal';
+import { ShiftHandoverModal } from './Report/ShiftHandoverModal';
 
 // Stores
 import { useUIStore } from '../stores/useUIStore';
@@ -121,6 +122,14 @@ export const GlobalModals: React.FC = () => {
         isOpen={activeModal === 'quality-certificate'}
         onClose={closeModal}
         currentBoard={currentBoard}
+        themeMode={themeMode}
+      />
+
+      <ShiftHandoverModal
+        isOpen={activeModal === 'shift-handover'}
+        onClose={closeModal}
+        currentBoard={currentBoard}
+        activeLine={activeLine}
         themeMode={themeMode}
       />
 

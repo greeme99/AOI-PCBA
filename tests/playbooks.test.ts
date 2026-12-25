@@ -17,7 +17,7 @@ import { INITIAL_ENSEMBLE_STATE } from '../src/mock/certificateAndEnsembleData.t
 import { INITIAL_LINE_OEE } from '../src/mock/pcbData.ts';
 
 const ROUTES = ['/inspection', '/recipe', '/analytics/spc', '/analytics/fleet', '/analytics/anomaly', '/analytics/autotune', '/analytics/pdm', '/analytics/ensemble'];
-const MODALS = ['component-inspector', 'gerber-bom', 'report-8d', 'rework-station', 'auto-teaching', 'smartphone-camera', 'closed-loop', 'defect-learning', 'quality-certificate'];
+const MODALS = ['component-inspector', 'gerber-bom', 'report-8d', 'rework-station', 'auto-teaching', 'smartphone-camera', 'closed-loop', 'defect-learning', 'quality-certificate', 'shift-handover'];
 const scenarios = allScenarios();
 const byId = (id: string) => {
   const s = scenarios.find((x) => x.id === id);
@@ -36,7 +36,7 @@ const active = (board: typeof ecu) => board.defects.filter((d) => !['FALSE_CALL'
 test('사례 ID가 유일하고, 모든 경로가 실제 라우트나 창으로 이어진다', () => {
   const ids = [...PLAYBOOKS.map((p) => p.id), ...scenarios.map((s) => s.id)];
   assert.equal(new Set(ids).size, ids.length);
-  assert.equal(scenarios.length, 24);
+  assert.equal(scenarios.length, 32);
   for (const pb of PLAYBOOKS) assert.equal(pb.chapters.reduce((n, ch) => n + ch.scenarios.length, 0), 8, pb.code);
   for (const s of scenarios) {
     assert.ok(s.path.length > 0, s.id);
@@ -348,13 +348,13 @@ test('스캔은 검사 시각만 새로 찍고, 검사 전 보드는 그대로 �
 test('화면 설명서는 모든 사이드바 화면을 다루고, 열기 경로가 실제 화면이다', async () => {
   const { SCREEN_GUIDES } = await import('../src/guides/screenGuides.ts');
   const routes = new Set(['/inspection', '/playbook', '/recipe', '/analytics/spc', '/analytics/fleet', '/analytics/anomaly', '/analytics/autotune', '/analytics/pdm', '/analytics/ensemble']);
-  const modals = new Set(['gerber-bom', 'report-8d', 'rework-station', 'auto-teaching', 'smartphone-camera', 'closed-loop', 'defect-learning', 'quality-certificate']);
+  const modals = new Set(['gerber-bom', 'report-8d', 'rework-station', 'auto-teaching', 'smartphone-camera', 'closed-loop', 'defect-learning', 'quality-certificate', 'shift-handover']);
   for (const g of SCREEN_GUIDES) {
     assert.ok(g.open.route ? routes.has(g.open.route) : modals.has(g.open.modal!), g.id);
     assert.equal(g.steps.length, 3, g.id);
   }
   const ids = new Set(SCREEN_GUIDES.map((g) => g.open.modal).filter(Boolean));
-  for (const m of ['auto-teaching', 'smartphone-camera', 'defect-learning', 'closed-loop', 'gerber-bom', 'report-8d', 'quality-certificate']) assert.ok(ids.has(m as never), m);
+  for (const m of ['auto-teaching', 'smartphone-camera', 'defect-learning', 'closed-loop', 'gerber-bom', 'report-8d', 'quality-certificate', 'shift-handover']) assert.ok(ids.has(m as never), m);
   assert.equal(new Set(SCREEN_GUIDES.map((g) => g.id)).size, SCREEN_GUIDES.length);
 });
 
@@ -484,4 +484,131 @@ test('PB3-08 스마트폰 예시 결과는 데모로 표시되고 툼스톤 한�
   assert.equal(String((src.match(/id: 'DEF-SP-0\d'/g) || []).length), s.figures.count);
   assert.ok(src.includes(`Max Lift Angle: ${s.figures.limit} deg (Measured: ${s.figures.angle} deg)`));
   assert.ok(src.includes('데모 예시'));
+});
+
+// ---------- Playbook-04: 교대 운영 ----------
+test('PB4 데모는 설비 상태도 처음으로 되돌린다', () => {
+  for (const s of scenarios.filter((x) => x.id.startsWith('PB4-'))) assert.equal(s.demo?.equipment, true, s.id);
+});
+
+test('PB4-01·02 교대 시작: 알림 종 3건, 설비 건전도 78.3% 즉시 정비 필요', async () => {
+  const pd = await import('../src/mock/autotunePdmData.ts');
+  const { openAlerts, equipmentHealth } = await import('../src/lib/pdm.ts');
+  const { headerNotices } = await import('../src/lib/header.ts');
+  const eq = { nozzles: pd.INITIAL_NOZZLES, zones: pd.INITIAL_REFLOW_ZONES, squeegee: pd.INITIAL_SQUEEGEE };
+  const s1 = byId('PB4-01');
+  const n = headerNotices(ecu.defects, openAlerts(pd.INITIAL_PDM_ALERTS, eq));
+  assert.equal(String(n.length), s1.figures.notices);
+  assert.ok(n[0].text.startsWith(`미판정 결함 ${s1.figures.pending}건`));
+  assert.ok(n.some((x) => x.severity === 'CRITICAL' && x.text.includes('노즐 #7') && x.text.endsWith(`${s1.figures.n7Rul}h`)));
+  assert.ok(n.some((x) => x.severity === 'WARNING' && x.text.includes('Zone 8') && x.text.endsWith(`${s1.figures.z8Rul}h`)));
+
+  const s2 = byId('PB4-02');
+  const h = equipmentHealth(eq, pd.INITIAL_PDM_ALERTS);
+  assert.deepEqual([h.pct, String(h.normal), String(h.total), h.label], [s2.figures.pct, s2.figures.normal, s2.figures.total, s2.figures.label]);
+  const bad = [
+    ...eq.nozzles.filter((x) => x.status !== 'HEALTHY').map((x) => `#${x.nozzleId}`),
+  ];
+  assert.equal(`노즐 ${bad.join('·')}, Zone ${eq.zones.filter((z) => z.status !== 'OPTIMAL').map((z) => z.zoneIndex).join('')}, 스퀴지`, s2.figures.abnormal);
+  assert.notEqual(eq.squeegee.status, 'NORMAL');
+});
+
+test('PB4-03 세척은 진공만 회복하고 마모·수명은 그대로', async () => {
+  const pd = await import('../src/mock/autotunePdmData.ts');
+  const { cleanNozzle, vacuumPct, nozzleStatusFor, nozzleStatusLabel } = await import('../src/lib/pdm.ts');
+  const s = byId('PB4-03');
+  // 처음 데이터의 상태가 판정 규칙과 같다
+  for (const x of pd.INITIAL_NOZZLES) assert.equal(nozzleStatusFor(x.wearPercentage, vacuumPct(x)), x.status, `노즐 #${x.nozzleId}`);
+  const n = (id: number) => pd.INITIAL_NOZZLES.find((x) => x.nozzleId === id)!;
+  assert.deepEqual([vacuumPct(n(4)).toFixed(1), String(n(4).wearPercentage), String(n(4).remainingUsefulHours)], [s.figures.n4Vac, s.figures.n4Wear, s.figures.n4Rul]);
+  const c4 = cleanNozzle(n(4), '2026-12-25');
+  assert.equal(String(c4.currentVacuumKPa), s.figures.n4AfterKPa);
+  assert.equal(vacuumPct(c4).toFixed(1), s.figures.n4AfterVac);
+  assert.equal(c4.status, 'WARNING');
+  assert.equal(c4.pickupFailureCount24h, 0);
+  assert.equal(c4.wearPercentage, n(4).wearPercentage);
+  assert.equal(c4.remainingUsefulHours, n(4).remainingUsefulHours);
+  const c11 = cleanNozzle(n(11), '2026-12-25');
+  assert.equal(vacuumPct(c11).toFixed(1), s.figures.n11AfterVac);
+  assert.equal(String(n(11).remainingUsefulHours), s.figures.n11Rul);
+  assert.equal(nozzleStatusLabel(cleanNozzle(n(7), '2026-12-25').status), s.figures.n7AfterStatus);
+});
+
+test('PB4-04·05 정비하면 알림 종과 Closed-Loop에서 빠진다', async () => {
+  const pd = await import('../src/mock/autotunePdmData.ts');
+  const { replaceNozzle, serviceZone, openAlerts, equipmentHealth } = await import('../src/lib/pdm.ts');
+  const { headerNotices } = await import('../src/lib/header.ts');
+  const { closedLoopPlan } = await import('../src/lib/closedLoop.ts');
+  const base = { nozzles: pd.INITIAL_NOZZLES, zones: pd.INITIAL_REFLOW_ZONES, squeegee: pd.INITIAL_SQUEEGEE };
+  const bell = (eq: typeof base) => headerNotices(ecu.defects, openAlerts(pd.INITIAL_PDM_ALERTS, eq)).length;
+  const maint = (eq: typeof base) => closedLoopPlan(ecu, eq.nozzles, eq.zones, eq.squeegee).filter((i) => i.kind === 'maintenance').length;
+
+  const s4 = byId('PB4-04');
+  assert.equal(String(bell(base)), s4.figures.bellBefore);
+  assert.equal(String(maint(base)), s4.figures.maintBefore);
+  const after7 = { ...base, nozzles: base.nozzles.map((n) => (n.nozzleId === 7 ? replaceNozzle(n, '2026-12-25') : n)) };
+  assert.equal(String(bell(after7)), s4.figures.bellAfter);
+  assert.equal(String(maint(after7)), s4.figures.maintAfter);
+  assert.equal(String(after7.nozzles.find((n) => n.nozzleId === 7)!.remainingUsefulHours), s4.figures.rulAfter);
+  const h7 = equipmentHealth(after7, pd.INITIAL_PDM_ALERTS);
+  assert.deepEqual([h7.pct, h7.label], [s4.figures.pctAfter, s4.figures.labelAfter]);
+  assert.ok(!openAlerts(pd.INITIAL_PDM_ALERTS, after7).some((a) => a.nozzleId === 7));
+
+  const s5 = byId('PB4-05');
+  const after8 = { ...base, zones: base.zones.map((z) => (z.zoneIndex === 8 ? serviceZone(z) : z)) };
+  const z8 = after8.zones.find((z) => z.zoneIndex === 8)!;
+  assert.deepEqual([z8.actualTempC, z8.tempDeltaC, z8.vibrationMmPerSec].map(String), [s5.figures.actualAfter, s5.figures.deltaAfter, s5.figures.vibrationAfter]);
+  assert.equal(z8.status, 'OPTIMAL');
+  assert.equal(String(bell(after8)), s5.figures.bellAfter);
+  assert.equal(String(maint(after8)), s5.figures.maintAfter);
+  assert.equal(equipmentHealth(after8, pd.INITIAL_PDM_ALERTS).label, s5.figures.labelAfter);
+});
+
+test('PB4-07 MES Audit: 6줄, FAIL 2줄, CSV 11열', async () => {
+  const s = byId('PB4-07');
+  const cur = mesEntryFromBoard(ecu)!;
+  assert.equal(cur.status, s.figures.currentStatus);
+  assert.equal(String(cur.defectCount), s.figures.currentDefects);
+  // MES 탭의 이전 이력(같은 모델 5건 중 FAIL 1건)은 컴포넌트 안 고정 데이터라 여기서는 수만 맞춘다
+  const history = { all: 5, fail: 1 };
+  assert.equal(String(1 + history.all), s.figures.rows);
+  assert.equal(String((cur.status === 'FAIL' ? 1 : 0) + history.fail), s.figures.failRows);
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(new URL('../src/components/ReviewStation/MESTraceabilityLog.tsx', import.meta.url), 'utf8');
+  const header = src.match(/let csv = '([^']+)\\n'/)![1];
+  assert.equal(String(header.split(',').length), s.figures.columns);
+  const entries = [...src.matchAll(/model: 'ECU-2026-AUTO',[\s\S]*?status: '(\w+)'/g)].map((m) => m[1]);
+  assert.equal(entries.length, history.all);
+  assert.equal(entries.filter((x) => x === 'FAIL').length, history.fail);
+});
+
+test('PB4-06·08 교대 인계 요약: 정비 전후 할 일·경보·건전도', async () => {
+  const pd = await import('../src/mock/autotunePdmData.ts');
+  const { replaceNozzle, serviceZone } = await import('../src/lib/pdm.ts');
+  const { buildHandover, handoverText } = await import('../src/lib/handover.ts');
+  const s = byId('PB4-08');
+  const line = INITIAL_SMT_LINES.find((l) => l.id === ecu.smtLine)!.name;
+  const base = { nozzles: pd.INITIAL_NOZZLES, zones: pd.INITIAL_REFLOW_ZONES, squeegee: pd.INITIAL_SQUEEGEE };
+  const h0 = buildHandover(ecu, line, base, pd.INITIAL_PDM_ALERTS, []);
+  assert.deepEqual([String(h0.todo.length), String(h0.alerts.length), h0.health.pct], [s.figures.todoBefore, s.figures.alertsBefore, s.figures.pctBefore]);
+  assert.equal(h0.board.status, 'FAIL');
+  assert.equal(h0.board.active, 6);
+  const eq = {
+    ...base,
+    nozzles: base.nozzles.map((n) => (n.nozzleId === 7 ? replaceNozzle(n, '2026-12-25') : n)),
+    zones: base.zones.map((z) => (z.zoneIndex === 8 ? serviceZone(z) : z)),
+  };
+  const log = [
+    { id: 'a', at: '2026-12-25 09:10', target: '노즐 #7', action: '신품 교체', before: '', after: '' },
+    { id: 'b', at: '2026-12-25 09:20', target: '리플로우 Zone 8', action: '히터·팬 점검 완료', before: '', after: '' },
+  ];
+  assert.equal(String(log.length), byId('PB4-06').figures.entries);
+  const h1 = buildHandover(ecu, line, eq, pd.INITIAL_PDM_ALERTS, log);
+  assert.deepEqual([String(h1.todo.length), String(h1.alerts.length), h1.health.pct, String(h1.maintenance.length)], [s.figures.todoAfter, s.figures.alertsAfter, s.figures.pctAfter, s.figures.maintenance]);
+  assert.ok(h1.todo[0].startsWith('미판정 결함 6건'));
+  assert.ok(h1.todo.some((t) => t.startsWith('노즐 #4·#11')));
+  assert.ok(h1.todo.some((t) => t.startsWith('스퀴지')));
+  const text = handoverText(h1, '2026-12-25 17:00');
+  assert.ok(text.startsWith('[교대 인계] 2026-12-25 17:00'));
+  assert.ok(text.includes('열린 설비 경보 0건') && text.includes('이번 정비 2건'));
 });

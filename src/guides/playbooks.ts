@@ -16,6 +16,8 @@ export interface PlaybookDemo {
   defectId?: string;
   label: string;
   note: string;
+  /** true면 설비 상태(노즐·오븐·스퀴지)와 정비 이력도 처음으로 되돌린다 */
+  equipment?: boolean;
 }
 
 export interface PlaybookScenario {
@@ -57,6 +59,14 @@ const ECU_DEMO = (defectId: string, label: string): PlaybookDemo => ({
   defectId,
   label,
   note: 'ECU-2026-AUTO · SMT Line 1 · 결함 6건',
+});
+
+// Playbook-04: 보드와 함께 설비 상태(노즐·오븐·스퀴지)와 정비 이력도 처음으로 되돌린다
+const EQUIP_DEMO = (label: string): PlaybookDemo => ({
+  model: ECU,
+  label,
+  note: 'ECU-2026-AUTO · SMT Line 1 · 설비 상태와 정비 이력도 처음으로',
+  equipment: true,
 });
 
 export const PLAYBOOKS: Playbook[] = [
@@ -692,6 +702,205 @@ export const PLAYBOOKS: Playbook[] = [
             meaning: '휴대폰 사진은 조명·거리·초점이 일정하지 않아, 실제 분석이 붙더라도 양산 AOI만큼 믿을 수 없습니다.',
             decision: '휴대폰 결과는 시제품 확인과 공유용으로만 쓰고, 출하 판정은 양산 3D AOI 재검사로 합니다.',
             tips: ['휴대폰으로 등록한 보드도 3D 검사 캔버스에서 판정 기록(MES·학습 DB)이 남습니다.'],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'playbook-04',
+    code: 'Playbook-04',
+    title: '교대 운영: 경보부터 정비 기록·인계까지',
+    summary:
+      '교대를 시작해 알림을 고르고, 노즐·오븐을 정비해 기록하고, 다음 교대에 넘기기까지 한 교대(8시간) 동안 만나는 여덟 상황입니다. 정비 결과는 3.4 PdM, 알림 종, Closed-Loop, 교대 인계 요약에 함께 반영됩니다.',
+    audience: 'SMT 라인 반장·교대 조장, 설비 보전 담당, AOI 판정 작업자',
+    chapters: [
+      {
+        id: 'pb4-ch1',
+        title: '1장. 교대 시작 점검 (Shift Start)',
+        intro: '교대를 넘겨받으면 무엇이 급한지부터 정합니다. 알림 종과 설비 건전도가 그 출발점입니다.',
+        scenarios: [
+          {
+            id: 'PB4-01',
+            question: '교대를 시작했다. 알림 종 3건 중 무엇부터 처리하나?',
+            coverage: 'full',
+            demo: EQUIP_DEMO('처음 설비 상태'),
+            path: [
+              { label: '3D 검사 캔버스 · 알림 종', route: '/inspection' },
+              { label: '3.4 PdM', route: '/analytics/pdm' },
+            ],
+            setup: '데모를 열면 ECU 보드 판정과 설비 상태(노즐·오븐·스퀴지), 정비 이력이 모두 처음으로 돌아갑니다.',
+            steps: [
+              '헤더 오른쪽 알림 종을 눌러 알림 목록과 등급(CRITICAL·WARNING)을 봅니다.',
+              '노즐 #7 알림을 눌러 3.4 PdM으로 이동하고, 경보 카드의 남은 수명(RUL)을 비교합니다.',
+              '미판정 결함 알림을 눌러 3D 검사 캔버스의 Triage 목록으로 돌아옵니다.',
+            ],
+            figures: { notices: '3', pending: '6', n7Rul: '8', z8Rul: '42' },
+            result: '알림은 3건입니다. 미판정 결함 6건(CRITICAL), 노즐 #7 진공 붕괴(CRITICAL, 남은 수명 8h), 리플로우 Zone 8 히터·팬 이상(WARNING, 남은 수명 42h)입니다.',
+            meaning: '노즐 #7은 한 교대(8시간) 안에 고장이 예측돼, 그대로 두면 부품 누락 불량이 계속 생깁니다. Zone 8은 42시간 여유가 있어 이번 교대 안에 점검 일정을 잡으면 됩니다.',
+            decision: '불량을 계속 만드는 설비부터 막습니다. 노즐 #7 교체를 먼저 요청하고, 정비하는 동안 미판정 6건을 판정합니다. Zone 8 점검은 이번 교대 일정에 넣습니다.',
+            tips: [
+              'INFO 등급(스퀴지 수명 85%)은 알림 종에 뜨지 않고 3.4 PdM 화면에만 있습니다.',
+              '정비를 마치면 알림 종 숫자가 줄어듭니다(PB4-04·PB4-05).',
+            ],
+          },
+          {
+            id: 'PB4-02',
+            question: '설비 건전도를 보고 이번 교대에 생산을 그대로 돌려도 되나?',
+            coverage: 'full',
+            demo: EQUIP_DEMO('처음 설비 상태'),
+            path: [{ label: '3.4 PdM', route: '/analytics/pdm' }],
+            setup: '3.4 PdM 오른쪽 위 "전체 설비 건전도"는 노즐 12개, 오븐 Zone 10개, 스퀴지 1개, 모두 23대 가운데 정상인 설비 비율입니다.',
+            steps: [
+              '3.4 PdM을 열어 전체 설비 건전도의 비율·대수·판정 문구를 봅니다.',
+              'Mounter Nozzles, Reflow Oven, SPI Squeegee 탭에서 정상이 아닌 설비를 찾습니다.',
+              '판정 문구가 "즉시 정비 필요"인 이유(교체 요망 노즐 또는 CRITICAL 경보)를 확인합니다.',
+            ],
+            figures: { pct: '78.3', normal: '18', total: '23', label: '즉시 정비 필요', abnormal: '노즐 #4·#7·#11, Zone 8, 스퀴지' },
+            result: '정상 설비는 23대 중 18대, 78.3%이고 판정은 "즉시 정비 필요"입니다. 정상이 아닌 설비는 노즐 #4·#7·#11, Zone 8, 스퀴지 5대입니다.',
+            meaning: '예전 화면은 설비 상태와 상관없이 "91.4점 정상 가동"으로 고정돼 있었습니다. 지금은 실제 설비 상태로 계산하고, 교체 요망 설비나 CRITICAL 경보가 하나라도 있으면 "즉시 정비 필요"로 표시합니다.',
+            decision: '"즉시 정비 필요"이면 생산은 돌리되 교체 요망 설비(노즐 #7)를 먼저 정비합니다. 판정 문구가 "주의"로 바뀌면 남은 주의 설비는 정기 정비에 넣습니다.',
+            tips: [
+              '비율이 같아도 어떤 설비가 빠졌는지가 중요합니다. 판정 문구를 먼저 봅니다.',
+              '정비를 할 때마다 비율과 판정 문구가 바로 바뀝니다.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'pb4-ch2',
+        title: '2장. 정비하고 기록하기 (Maintenance)',
+        intro: '세척과 교체를 구분하고, 정비 결과가 다른 화면에도 반영되는지, 기록이 남는지 확인합니다.',
+        scenarios: [
+          {
+            id: 'PB4-03',
+            question: '노즐 #4·#11이 "주의"다. 세척으로 되나, 교체해야 하나?',
+            coverage: 'full',
+            demo: EQUIP_DEMO('처음 설비 상태'),
+            path: [{ label: '3.4 PdM · Mounter Nozzles', route: '/analytics/pdm' }],
+            setup: '노즐 상태는 마모와 진공으로 정합니다. 마모 90% 이상 또는 진공 80% 미만이면 교체 요망, 마모 70% 이상 또는 진공 88% 미만이면 주의입니다.',
+            steps: [
+              'Mounter Nozzles 탭에서 노즐 #4의 진공·마모·남은 수명을 봅니다.',
+              '노즐 #4 카드의 "세척"을 누르고, 바뀐 진공 압력과 상태를 봅니다.',
+              '노즐 #11과 #7도 세척해 보고, 상태가 어떻게 남는지 비교합니다.',
+            ],
+            figures: { n4Vac: '85.3', n4Wear: '78', n4Rul: '48', n4AfterKPa: '-87.6', n4AfterVac: '92.2', n11AfterVac: '92.8', n11Rul: '64', n7AfterStatus: '교체 요망' },
+            result: '노즐 #4는 진공 85.3%, 마모 78%, 남은 수명 48h입니다. 세척하면 진공이 -87.6 kPa(92.2%)로 회복되고 자재 낙하가 0회가 되지만, 마모 78%라 상태는 "주의"로 남습니다. #11도 세척 후 92.8%, 주의입니다. #7은 세척해도 "교체 요망"입니다.',
+            meaning: '세척은 막힘만 풀고, 닳은 노즐 끝은 되돌리지 못합니다. 그래서 세척 뒤에도 마모와 남은 수명은 그대로입니다.',
+            decision: '이번 교대에는 #4·#11을 세척해 자재 낙하를 멈추고, 교체는 남은 수명(48h·64h) 안의 정기 정비에 예약합니다. #7은 바로 교체합니다.',
+            tips: [
+              '세척·교체는 정비 이력에 시각과 전후 값이 남습니다(PB4-06).',
+              '세척 뒤에도 자재 낙하가 다시 늘면 진공 라인이나 필터를 봅니다.',
+            ],
+          },
+          {
+            id: 'PB4-04',
+            question: '노즐 #7을 교체했다. 알림 종과 Closed-Loop에서도 경보가 사라지나?',
+            coverage: 'full',
+            demo: EQUIP_DEMO('처음 설비 상태'),
+            path: [
+              { label: '3.4 PdM · Mounter Nozzles', route: '/analytics/pdm' },
+              { label: 'Closed-Loop SMT', modal: 'closed-loop' },
+            ],
+            setup: '교체 전 알림 종은 3건, Closed-Loop의 "정비 먼저" 항목은 3건(노즐 #7, Zone 8, 스퀴지)입니다.',
+            steps: [
+              'Mounter Nozzles 탭에서 노즐 #7의 "교체"를 누릅니다.',
+              'Overview 탭에서 노즐 #7 경보가 "해결됨"으로 바뀌었는지, 헤더 알림 종 숫자가 줄었는지 봅니다.',
+              'Closed-Loop SMT를 열어 "정비 먼저" 항목에서 노즐 #7이 빠졌는지 봅니다.',
+            ],
+            figures: { bellBefore: '3', bellAfter: '2', maintBefore: '3', maintAfter: '2', rulAfter: '1000', pctAfter: '82.6', labelAfter: '주의' },
+            result: '교체 후 노즐 #7은 마모 0%, 남은 수명 1,000h, 양호입니다. 경보는 "해결됨"이 되고, 알림 종은 3건에서 2건, Closed-Loop "정비 먼저"는 3건에서 2건으로 줄어듭니다. 설비 건전도는 82.6%, "주의"가 됩니다.',
+            meaning: '정비 결과가 한곳에 저장돼 3.4 PdM, 알림 종, Closed-Loop, 교대 인계 요약이 같은 설비 상태를 봅니다. 예전에는 PdM 화면 안에서만 바뀌어, 교체 뒤에도 다른 화면에는 경보가 남았습니다.',
+            decision: '교체 뒤 이 헤드로 실장한 첫 보드를 다시 검사해 부품 누락이 멈췄는지 확인한 뒤 정상 생산으로 돌립니다.',
+            tips: ['"1-Click MES 정비 발령"은 정비 오더 표시만 바꿉니다. 경보를 닫는 것은 실제 정비(교체·점검 완료)입니다.'],
+          },
+          {
+            id: 'PB4-05',
+            question: '리플로우 Zone 8 점검을 마쳤다. 오븐 상태를 어떻게 되돌리고 기록하나?',
+            coverage: 'partial',
+            coverageNote: '점검 뒤 값은 데모가 정한 재측정값(설정 -0.4°C, 진동 1.2 mm/s)입니다. 실제 측정값을 입력하는 칸은 아직 없습니다.',
+            demo: EQUIP_DEMO('처음 설비 상태'),
+            path: [
+              { label: '3.4 PdM · Reflow Oven', route: '/analytics/pdm' },
+              { label: 'Closed-Loop SMT', modal: 'closed-loop' },
+            ],
+            setup: 'Zone 8은 설정 250°C, 실제 246.8°C(-3.2°C), 팬 진동 4.8 mm/s로 DEGRADED입니다. 다른 Zone의 진동은 0.8~1.8 mm/s입니다.',
+            steps: [
+              'Reflow Oven 탭에서 Zone 8 카드의 값을 봅니다.',
+              '히터·팬 점검을 마친 뒤 Zone 8 카드의 "점검 완료 기록"을 누릅니다.',
+              '알림 종과 Closed-Loop에서 Zone 8이 빠졌는지, 설비 건전도 판정이 바뀌었는지 봅니다.',
+            ],
+            figures: { actualAfter: '249.6', deltaAfter: '-0.4', vibrationAfter: '1.2', bellAfter: '2', maintAfter: '2', labelAfter: '즉시 정비 필요' },
+            result: '점검 완료를 기록하면 Zone 8은 실제 249.6°C(-0.4°C), 진동 1.2 mm/s, OPTIMAL이 됩니다. 알림 종은 3건에서 2건, Closed-Loop "정비 먼저"는 3건에서 2건이 됩니다. 노즐 #7이 그대로라 설비 건전도 판정은 "즉시 정비 필요"로 남습니다.',
+            meaning: '설정값을 올리는 대신 히터·팬을 점검해야 Zone 8이 정상으로 돌아옵니다(PB3-05). 점검 완료 기록은 그 결과를 다른 화면과 정비 이력에 남기는 단계입니다.',
+            decision: '점검 완료를 기록한 뒤 오븐 프로파일러로 Zone 8 피크 온도를 다시 재고, 툼스톤 보정값(Closed-Loop의 소크 Zone 보정)을 보낼지는 그다음에 정합니다.',
+            tips: ['점검 완료 버튼은 DEGRADED인 Zone에만 보입니다.'],
+          },
+          {
+            id: 'PB4-06',
+            question: '정비 기록이 새로고침이나 교대가 바뀐 뒤에도 남나?',
+            coverage: 'partial',
+            coverageNote: '정비 이력은 이 브라우저에만 저장됩니다. 다른 PC와 공유되는 서버 기록이나 MES 정비 이력 연동은 없습니다.',
+            demo: EQUIP_DEMO('처음 설비 상태'),
+            path: [{ label: '3.4 PdM · Overview', route: '/analytics/pdm' }],
+            setup: '3.4 PdM Overview 아래 "정비 이력"에 세척·교체·점검 완료·스퀴지 교정이 최신순으로 쌓입니다.',
+            steps: [
+              '노즐 #7을 교체하고 Zone 8 점검 완료를 기록합니다.',
+              'Overview의 정비 이력에서 시각·대상·작업·전후 값을 봅니다.',
+              '새로고침한 뒤에도 이력과 설비 상태가 그대로인지 봅니다. Reset Demo Data를 누르면 처음으로 돌아가는지도 봅니다.',
+            ],
+            figures: { entries: '2', fields: '시각·대상·작업·전·후' },
+            result: '정비 이력에 2건이 시각·대상·작업·전후 값과 함께 남고, 새로고침해도 이력과 설비 상태가 유지됩니다. Reset Demo Data를 누르면 판정과 함께 설비 상태와 정비 이력도 처음으로 돌아갑니다.',
+            meaning: '정비 전후 값이 함께 남아, 다음 교대가 "무엇을 했고 얼마나 좋아졌는지"를 다시 묻지 않아도 됩니다.',
+            decision: '교대 인계 때 이력을 교대 인계 요약으로 넘깁니다(PB4-08). 공유 기록이 필요하면 MES 정비 이력 연동을 따로 검토합니다.',
+            tips: ['Playbook-04 데모 열기는 설비 상태와 정비 이력도 처음으로 되돌립니다.'],
+          },
+        ],
+      },
+      {
+        id: 'pb4-ch3',
+        title: '3장. 교대 마감과 인계 (Handover)',
+        intro: '교대를 마치며 검사 이력을 넘기고, 다음 교대가 이어받을 일을 한 장으로 정리합니다.',
+        scenarios: [
+          {
+            id: 'PB4-07',
+            question: '이번 교대 검사 이력을 MES 담당에게 CSV로 넘길 수 있나?',
+            coverage: 'partial',
+            coverageNote: '지금 보드 외의 이전 이력 5건은 데모 고정 데이터이고, MES 서버로 보내는 연동은 없습니다(CSV 내려받기만).',
+            demo: EQUIP_DEMO('ECU 보드 + MES 이력'),
+            path: [{ label: '3D 검사 캔버스 · MES Audit', route: '/inspection' }],
+            setup: 'MES Audit 탭은 지금 보드를 맨 위에, 같은 모델의 이전 이력을 그 아래에 보여 줍니다.',
+            steps: [
+              '3D 검사 캔버스 오른쪽 패널에서 MES Audit 탭을 엽니다.',
+              'ALL과 FAIL 필터를 바꿔 가며 줄 수를 봅니다.',
+              'Export MES CSV를 눌러 지금 보이는 줄을 내려받습니다.',
+            ],
+            figures: { rows: '6', failRows: '2', columns: '11', currentStatus: 'FAIL', currentDefects: '6' },
+            result: 'ECU 보드는 지금 보드(FAIL, 결함 6건)와 같은 모델 이력 5건, 모두 6줄입니다. FAIL 필터를 켜면 2줄이 남고, Export MES CSV는 지금 보이는 줄만 11개 열로 내려받습니다.',
+            meaning: 'CSV는 화면 필터를 그대로 따르므로, 내려받기 전에 필터를 확인해야 빠지는 줄이 없습니다.',
+            decision: '교대 마감 때 ALL로 내려받아 MES 담당에게 넘기고, 불량 보고용은 FAIL 필터로 따로 내려받습니다.',
+            tips: ['판정을 마치면 지금 보드 줄의 상태와 결함 수도 바뀝니다.'],
+          },
+          {
+            id: 'PB4-08',
+            question: '다음 교대에 무엇을 넘기나? 인계 요약을 한 번에 만들 수 있나?',
+            coverage: 'full',
+            demo: EQUIP_DEMO('처음 설비 상태'),
+            path: [
+              { label: '설정 메뉴 · 교대 인계 요약', modal: 'shift-handover' },
+              { label: '3.4 PdM', route: '/analytics/pdm' },
+            ],
+            setup: '헤더 톱니(설정) 메뉴의 "교대 인계 요약"은 지금 보드 판정, 열린 설비 경보, 이번 정비, 다음 교대 할 일을 한 장에 모읍니다.',
+            steps: [
+              '데모를 연 뒤 설정 메뉴에서 교대 인계 요약을 열어 할 일 수와 설비 건전도를 봅니다.',
+              '3.4 PdM에서 노즐 #7을 교체하고 Zone 8 점검 완료를 기록합니다.',
+              '교대 인계 요약을 다시 열어 바뀐 내용을 보고, "텍스트 복사"로 인계 노트에 붙입니다.',
+            ],
+            figures: { todoBefore: '5', alertsBefore: '2', pctBefore: '78.3', todoAfter: '3', alertsAfter: '0', pctAfter: '87.0', maintenance: '2' },
+            result: '처음에는 보드 FAIL(남은 결함 6/6건), 설비 78.3% "즉시 정비 필요", 열린 경보 2건, 할 일 5건입니다. 노즐 #7 교체와 Zone 8 점검 뒤에는 경보 0건, 정비 2건, 설비 87.0%, 할 일 3건(미판정 6건 판정, 노즐 #4·#11 교체 예약, 스퀴지 교정)이 됩니다.',
+            meaning: '인계 요약은 보드 판정·설비 상태·정비 이력에서 바로 만들어, 누가 따로 적지 않아도 같은 내용이 다음 교대로 넘어갑니다.',
+            decision: '"텍스트 복사"로 인계 노트나 메신저에 붙이고, [긴급] 표시 할 일이 남아 있으면 말로도 함께 넘깁니다.',
+            tips: ['".txt 저장"으로 파일로도 남길 수 있습니다.', 'INFO 경보(스퀴지 수명)는 할 일에 넣지 않고, 스퀴지 압력 차가 기준을 넘을 때만 교정 할 일로 넣습니다.'],
           },
         ],
       },

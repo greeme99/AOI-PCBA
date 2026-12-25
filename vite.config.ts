@@ -5,6 +5,8 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // GitHub Pages 미리보기는 /AOI-PCBA/ 아래에서 열리므로 빌드할 때 PAGES_BASE로 경로를 넘긴다. Render는 기본값 '/'.
+    base: process.env.PAGES_BASE || '/',
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {

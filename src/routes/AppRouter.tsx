@@ -111,4 +111,7 @@ export const router = createBrowserRouter([
       },
     ],
   },
-]);
+],
+  // GitHub Pages 미리보기(/AOI-PCBA/)에서도 같은 주소 체계로 열리게 빌드 경로를 기준으로 삼는다.
+  { basename: import.meta.env.BASE_URL.replace(/\/$/, '') || '/' },
+);

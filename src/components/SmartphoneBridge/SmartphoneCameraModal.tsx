@@ -58,7 +58,7 @@ export const SmartphoneCameraModal: React.FC<SmartphoneCameraModalProps> = ({
 
   // Mobile pairing token
   const pairingSessionId = 'AOI-CFX-' + Math.floor(100000 + Math.random() * 900000);
-  const mobilePairingUrl = typeof window !== 'undefined' ? `${window.location.origin}/#mobile-cam-${pairingSessionId}` : '';
+  const mobilePairingUrl = typeof window !== 'undefined' ? `${window.location.origin}${import.meta.env.BASE_URL}#mobile-cam-${pairingSessionId}` : '';
 
   // Start Camera Stream
   const startCamera = useCallback(async () => {

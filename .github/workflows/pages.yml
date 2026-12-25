@@ -1,0 +1,55 @@
+name: Pages preview
+
+# GitHub Pages 정적 미리보기(https://greeme99.github.io/AOI-PCBA/)를 빌드해서 배포한다.
+# 저장소 Settings > Pages > Build and deployment > Source를 "GitHub Actions"로 바꿔야 배포된다.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build static preview
+        run: npx vite build
+        env:
+          PAGES_BASE: /AOI-PCBA/
+          VITE_STATIC_PREVIEW: 'true'
+      - name: Check asset paths and add SPA fallback
+        run: |
+          grep -q 'src="/AOI-PCBA/assets/' dist/index.html
+          cp dist/index.html dist/404.html
+          touch dist/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
+        with:
+          path: dist
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

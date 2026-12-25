@@ -140,8 +140,7 @@ test('T-17 판정 전 ECU 보드의 성적서는 REJECTED, 모두 처리하면 P
   await sidebar(page, '공정 검사 성적서');
   const cert = page.locator('#quality-certificate-modal-container');
   await expect(cert).toContainText('REJECTED');
-  await page.keyboard.press('Escape');
-  await page.locator('#quality-certificate-modal-overlay').click({ position: { x: 5, y: 5 } }).catch(() => {});
+  await cert.getByRole('button', { name: '닫기', exact: true }).click();
   for (const ref of ['U1', 'C34', 'D2', 'R12', 'Q1', 'C35']) await judge(page, ref, 'btn-false-call');
   await sidebar(page, '공정 검사 성적서');
   await expect(cert).toContainText('PASSED & CERTIFIED');

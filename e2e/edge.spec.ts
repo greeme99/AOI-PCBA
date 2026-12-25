@@ -36,9 +36,9 @@ test('E-03 한 PC에서 노즐 #7을 교체하면 다른 PC에서도 경보가 �
   // 다른 PC는 창으로 돌아오거나 15초마다 서버 상태를 받아 온다
   await b.reload();
   await expect(b.locator('#header-bell')).toHaveAttribute('aria-label', '알림 2건');
+  await expect(b.locator('#pdm-sync-status')).toContainText('서버 공유');
   await b.getByRole('button', { name: /노즐 진공 & 마모/ }).click();
   await expect(b.getByTestId('nozzle-card-7')).toHaveAttribute('data-status', 'HEALTHY');
-  await expect(b.locator('#pdm-sync-status')).toContainText('서버 공유');
 });
 
 test('E-04 서버에 정비 기록이 있으면 다른 브라우저 저장본으로 덮어쓰지 않는다(409)', async ({ request }) => {
